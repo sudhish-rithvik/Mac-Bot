@@ -6,7 +6,7 @@
 //! time (GetProcessTimes); a process counts as alive only while a zero-timeout
 //! wait on its handle times out (win/probe.rs), never from its exit time.
 
-use openskydive_client_core::privacy::{TargetBinding, WindowInfo};
+use mac_client_core::privacy::{TargetBinding, WindowInfo};
 
 /// A FILETIME (100 ns ticks since 1601) as one number: the process creation
 /// time that pins a pid to one process instance.
@@ -323,7 +323,7 @@ mod tests {
     #[test]
     fn finds_the_target_by_executable_name() {
         assert!(exe_matches(r"C:\Windows\System32\notepad.exe", "Notepad"));
-        assert!(exe_matches(r"C:\x\openskydive-fixture.exe", "openskydive-fixture.exe"));
+        assert!(exe_matches(r"C:\x\mac_bot-fixture.exe", "mac_bot-fixture.exe"));
         assert!(!exe_matches(r"C:\x\notepad++.exe", "notepad"));
         assert!(!exe_matches(r"C:\x\a.exe", ""));
         let a = TargetBinding { pid: 1, start_time: 5 };

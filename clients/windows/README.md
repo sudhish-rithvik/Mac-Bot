@@ -1,31 +1,31 @@
-# Open Skydive for Windows
+# Mac for Windows
 
-The MSI installs **OpenSkydive** in the Start menu. It opens the desktop task
-window; the `openskydive-windows` command remains available for scripts. The
+The MSI installs **Mac** in the Start menu. It opens the desktop task
+window; the `mac-windows` command remains available for scripts. The
 window starts the bundled brain on the default loopback URL, lets you preview
 tasks in Dry run or Guide, and offers Background mode for one selected app.
 Risky steps that require confirmation are denied by the headless client.
 
 The Windows client uses the shared Rust core (`../core`) plus real Windows
-backends. The `openskydive-windows` command talks to the brain over the loopback
-WebSocket; `openskydive-desktop` is the task-window shell around that client.
+backends. The `mac-windows` command talks to the brain over the loopback
+WebSocket; `mac-desktop` is the task-window shell around that client.
 
 ```
-openskydive-windows [--brain ws://127.0.0.1:8765/v1/session] [--text "..."]
+mac-windows [--brain ws://127.0.0.1:8765/v1/session] [--text "..."]
                  [--mode dry-run|background|guide] [--private APP] [--seconds N]
-openskydive-windows --fake ...      # fake backends, any OS: nothing captured or touched
+mac-windows --fake ...      # fake backends, any OS: nothing captured or touched
 ```
 
 App-only notes can be managed from PowerShell. Use the executable name accepted
 by `--private` (for example, `notepad`); a saved note is sent to the brain only
 when that same app is selected in Private mode. Notes are stored in
-`%APPDATA%\OpenSkydive\app-notes.json`.
+`%APPDATA%\Mac\app-notes.json`.
 
 ```powershell
-openskydive-windows notes list
-openskydive-windows notes set notepad "Use the existing document and keep edits concise."
-openskydive-windows --private notepad --text "Summarize this document"
-openskydive-windows notes remove notepad
+mac-windows notes list
+mac-windows notes set notepad "Use the existing document and keep edits concise."
+mac-windows --private notepad --text "Summarize this document"
+mac-windows notes remove notepad
 ```
 
 Dry-run is the default. Full screen is the default capture scope; `--private
@@ -83,13 +83,13 @@ the agent) applies while commands run or the agent holds a key or button,
 and not in background or guide mode, as in the macOS app: the rest of the
 batch never runs and held keys are let go.
 
-Esc twice may not reach Open Skydive while a window running as administrator
+Esc twice may not reach Mac while a window running as administrator
 has focus: Windows does not pass input meant for an elevated window to a
 non-elevated process's hooks. Click a normal window first, or close the
-terminal running `openskydive-windows`. The client says so before the first frame.
+terminal running `mac-windows`. The client says so before the first frame.
 
 Drive mode needs a consent UI the headless binary does not have, so
-`openskydive-windows` refuses `--mode drive` today (TODO in
+`mac-windows` refuses `--mode drive` today (TODO in
 `clients/core/src/runner.rs`). The drive fixes above are tested with fakes on
 any OS and, on the Windows runner, by `tests/e2e_windows.rs`; none has run on
 a real desktop yet.
@@ -112,7 +112,7 @@ make test-clients      # plus the real brain: tests/brain_platform.rs checks ctr
 ```
 
 `tests/e2e_windows.rs` runs on a real Windows desktop only (the
-`windows-latest` CI job sets `OPENSKYDIVE_WINDOWS_E2E=1`): it starts the brain
+`windows-latest` CI job sets `MAC_BOT_WINDOWS_E2E=1`): it starts the brain
 with a scripted fake model and the fixture app (`src/bin/fixture.rs`: a Name
 field, a Password field holding a known secret, a button), binds to the
 fixture in Private mode, types into the field and presses the button through
@@ -134,11 +134,11 @@ above are fully tested on macOS.
 
 ## Packaging
 
-`packaging/build-msi.ps1` builds `OpenSkydive-<version>-x64.msi` (WiX 5, pinned):
+`packaging/build-msi.ps1` builds `Mac-<version>-x64.msi` (WiX 5, pinned):
 the release client in `bin\` (added to PATH), a standalone CPython in
 `brain\python\` checked against the SHA-256 you pass, the brain installed into
 it from this checkout with its exactly pinned dependencies (wheels only), and
-`openskydive-brain.cmd` to start it on loopback. No path of the build machine
+`mac-brain.cmd` to start it on loopback. No path of the build machine
 ships: the client is built with `--remap-path-prefix` for the checkout and
 the cargo home, pip installs with `--no-compile`, `direct_url.json` and the
 `Scripts\` launchers are removed, byte-code is compiled once with
@@ -146,7 +146,7 @@ the cargo home, pip installs with `--no-compile`, `direct_url.json` and the
 the brain runs with `-B`, and the build fails if any staged file still names
 the checkout, the stage folder or the cargo home. It builds a file; it does
 not sign, upload or publish. The `windows-msi` CI job runs it when the
-`OPENSKYDIVE_PY_URL` and `OPENSKYDIVE_PY_SHA256` repository variables are set.
+`MAC_BOT_PY_URL` and `MAC_BOT_PY_SHA256` repository variables are set.
 
 ```
 pwsh clients/windows/packaging/build-msi.ps1 -PythonUrl <install_only archive URL> -PythonSha256 <hex>

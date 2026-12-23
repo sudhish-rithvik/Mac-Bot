@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build OpenSkydive-x86_64.AppImage: the Linux client plus the brain on a
+# Build Mac-x86_64.AppImage: the Linux client plus the brain on a
 # standalone CPython, in one file. Builds only; never uploads or publishes.
 #
 #   clients/linux/packaging/build-appimage.sh [--no-pipewire]
@@ -10,13 +10,13 @@
 # pinned and checked against its SHA-256 before use; the brain's Python
 # dependencies are the exact pins in pyproject.toml, wheels only.
 #
-# Output: .scratch/appimage/OpenSkydive-x86_64.AppImage
+# Output: .scratch/appimage/Mac-x86_64.AppImage
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "$0")/../../.." && pwd)
 OUT="$ROOT/.scratch/appimage"
 CACHE="$OUT/cache"
-APPDIR="$OUT/OpenSkydive.AppDir"
+APPDIR="$OUT/Mac.AppDir"
 FEATURES="--features pipewire"
 [ "${1:-}" = "--no-pipewire" ] && FEATURES=""
 
@@ -51,27 +51,27 @@ echo "1/6 clients and desktop window (release$( [ -n "$FEATURES" ] && echo ', pi
 # the repo, the cargo home and the home directory are remapped. Whichever
 # mapping wins for a path under both, neither real prefix stays.
 CARGO_HOME_DIR=${CARGO_HOME:-$HOME/.cargo}
-export RUSTFLAGS="--remap-path-prefix=$HOME=/build-home --remap-path-prefix=$CARGO_HOME_DIR=/cargo --remap-path-prefix=$ROOT=/openskydive"
+export RUSTFLAGS="--remap-path-prefix=$HOME=/build-home --remap-path-prefix=$CARGO_HOME_DIR=/cargo --remap-path-prefix=$ROOT=/mac_bot"
 # Its own target dir: other RUSTFLAGS would rebuild the normal one.
 export CARGO_TARGET_DIR="$OUT/target"
 # shellcheck disable=SC2086
-cargo build --locked --release --manifest-path "$ROOT/clients/Cargo.toml" -p openskydive-linux -p openskydive-desktop $FEATURES
+cargo build --locked --release --manifest-path "$ROOT/clients/Cargo.toml" -p mac-linux -p mac-desktop $FEATURES
 
 echo "2/6 AppDir"
 rm -rf "$APPDIR"
 mkdir -p "$APPDIR/usr/bin"
-install -m 0755 "$CARGO_TARGET_DIR/release/openskydive-linux" "$APPDIR/usr/bin/openskydive-linux"
-install -m 0755 "$CARGO_TARGET_DIR/release/openskydive-desktop" "$APPDIR/usr/bin/openskydive-desktop"
+install -m 0755 "$CARGO_TARGET_DIR/release/mac-linux" "$APPDIR/usr/bin/mac-linux"
+install -m 0755 "$CARGO_TARGET_DIR/release/mac-desktop" "$APPDIR/usr/bin/mac-desktop"
 install -m 0755 "$ROOT/clients/linux/packaging/AppRun" "$APPDIR/AppRun"
-install -m 0644 "$ROOT/clients/linux/packaging/openskydive.desktop" "$APPDIR/openskydive.desktop"
-install -m 0644 "$ROOT/clients/linux/packaging/openskydive.svg" "$APPDIR/openskydive.svg"
+install -m 0644 "$ROOT/clients/linux/packaging/mac_bot.desktop" "$APPDIR/mac_bot.desktop"
+install -m 0644 "$ROOT/clients/linux/packaging/mac_bot.svg" "$APPDIR/mac_bot.svg"
 
 echo "3/6 standalone CPython"
 tar -xzf "$(fetch "$PYTHON")" -C "$APPDIR"   # extracts python/
 
 echo "4/6 brain and its pinned dependencies (wheels only)"
 "$APPDIR/python/bin/python3" -I -m pip install --disable-pip-version-check --no-cache-dir --no-compile \
-  --only-binary ':all:' --no-binary openskydive "$ROOT"
+  --only-binary ':all:' --no-binary mac_bot "$ROOT"
 # No microphone package, no tests, no caches in the image.
 find "$APPDIR/python" -name '__pycache__' -type d -prune -exec rm -rf {} +
 # pip records where a local project came from (direct_url.json holds the
@@ -85,7 +85,7 @@ done
 
 echo "5/6 no build machine paths in what we ship"
 SITE=$(echo "$APPDIR"/python/lib/python3*/site-packages)
-OURS=("$APPDIR/usr" "$APPDIR/AppRun" "$APPDIR/openskydive.desktop" "$SITE/openskydive" "$SITE"/openskydive-*.dist-info)
+OURS=("$APPDIR/usr" "$APPDIR/AppRun" "$APPDIR/mac_bot.desktop" "$SITE/mac_bot" "$SITE"/mac_bot-*.dist-info)
 LEAKS=$(grep -rlF --binary-files=text -e "$HOME" -e "$ROOT" "${OURS[@]}" || true)
 if [ -n "$LEAKS" ]; then
   echo "build machine paths found in:" >&2
@@ -100,6 +100,6 @@ RUNTIME_PATH=$(fetch "$RUNTIME")
 chmod +x "$TOOL_PATH"
 # --appimage-extract-and-run: no FUSE needed on build machines.
 ARCH=x86_64 "$TOOL_PATH" --appimage-extract-and-run --runtime-file "$RUNTIME_PATH" --no-appstream \
-  "$APPDIR" "$OUT/OpenSkydive-x86_64.AppImage"
-sha256sum "$OUT/OpenSkydive-x86_64.AppImage"
-echo "built $OUT/OpenSkydive-x86_64.AppImage (not published)"
+  "$APPDIR" "$OUT/Mac-x86_64.AppImage"
+sha256sum "$OUT/Mac-x86_64.AppImage"
+echo "built $OUT/Mac-x86_64.AppImage (not published)"

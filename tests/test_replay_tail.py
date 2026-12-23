@@ -2,9 +2,9 @@ import json
 
 import pytest
 
-from openskydive.cli import main
-from openskydive.clock import ActionTiming
-from openskydive.telemetry import read_run
+from mac_bot.cli import main
+from mac_bot.clock import ActionTiming
+from mac_bot.telemetry import read_run
 
 
 def log_lines(*events: dict) -> str:

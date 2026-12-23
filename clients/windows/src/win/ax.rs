@@ -13,9 +13,9 @@
 //! none of those patterns). One action is chosen in `uia::plan_act`; never a
 //! password field.
 
-use openskydive_client_core::backend::{Accessibility, AxAction};
-use openskydive_client_core::privacy::{AxNode, TargetBinding};
-use openskydive_client_core::protocol::AxElement;
+use mac_client_core::backend::{Accessibility, AxAction};
+use mac_client_core::privacy::{AxNode, TargetBinding};
+use mac_client_core::protocol::AxElement;
 use windows::Win32::System::Com::{CLSCTX_INPROC_SERVER, CoCreateInstance};
 use windows::Win32::UI::Accessibility::{
     CUIAutomation, IUIAutomation, IUIAutomationCacheRequest, IUIAutomationElement, IUIAutomationExpandCollapsePattern,

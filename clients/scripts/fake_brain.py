@@ -13,8 +13,8 @@ import sys
 
 from websockets.asyncio.server import serve
 
-from openskydive.config import Config
-from openskydive.server import Hub
+from mac_bot.config import Config
+from mac_bot.server import Hub
 
 
 async def main(args) -> None:

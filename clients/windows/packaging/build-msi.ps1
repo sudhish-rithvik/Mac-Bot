@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Build the OpenSkydive MSI for Windows x64: the client and the bundled brain.
+  Build the Mac MSI for Windows x64: the client and the bundled brain.
 
 .DESCRIPTION
   1. cargo build --locked --release of the Windows client and desktop UI.
@@ -8,7 +8,7 @@
      x86_64-pc-windows-msvc), checked against the SHA-256 you pass.
   3. The brain installed into it from this checkout with its exactly pinned
      dependencies, wheels only (pip --only-binary=:all:).
-  4. WiX Toolset 5 (pinned) builds out\OpenSkydive-<version>-x64.msi.
+  4. WiX Toolset 5 (pinned) builds out\Mac-<version>-x64.msi.
 
   It builds a file. It does not sign, upload or publish anything.
   Not run on a real machine yet (see ..\README.md).
@@ -38,18 +38,18 @@ Write-Host "1/4 client (release)"
 # No build-machine paths in the binary: panic locations name the checkout
 # and the cargo registry (which holds the user name); map both to neutral names.
 $CargoHome = if ($env:CARGO_HOME) { $env:CARGO_HOME } else { Join-Path $HOME ".cargo" }
-$env:RUSTFLAGS = "--remap-path-prefix=$Root=openskydive --remap-path-prefix=$CargoHome=cargo"
-cargo build --locked --release --manifest-path (Join-Path $Root "clients\Cargo.toml") -p openskydive-windows --bin openskydive-windows -p openskydive-desktop --bin openskydive-desktop
+$env:RUSTFLAGS = "--remap-path-prefix=$Root=mac_bot --remap-path-prefix=$CargoHome=cargo"
+cargo build --locked --release --manifest-path (Join-Path $Root "clients\Cargo.toml") -p mac-windows --bin mac-windows -p mac-desktop --bin mac-desktop
 if ($LASTEXITCODE -ne 0) { throw "cargo build failed" }
 Remove-Item Env:RUSTFLAGS
-Copy-Item (Join-Path $Root "clients\target\release\openskydive-windows.exe") (Join-Path $Stage "bin")
-Copy-Item (Join-Path $Root "clients\target\release\openskydive-desktop.exe") (Join-Path $Stage "bin")
+Copy-Item (Join-Path $Root "clients\target\release\mac-windows.exe") (Join-Path $Stage "bin")
+Copy-Item (Join-Path $Root "clients\target\release\mac-desktop.exe") (Join-Path $Stage "bin")
 
 # Keep the user-facing Windows app in the installer. A previous release was
 # built with only the command-line client, which left the installed app with no
 # Start Menu launcher.
-$DesktopExe = Join-Path $Stage "bin\openskydive-desktop.exe"
-$WindowsExe = Join-Path $Stage "bin\openskydive-windows.exe"
+$DesktopExe = Join-Path $Stage "bin\mac-desktop.exe"
+$WindowsExe = Join-Path $Stage "bin\mac-windows.exe"
 foreach ($RequiredExe in @($DesktopExe, $WindowsExe)) {
   if (-not (Test-Path -LiteralPath $RequiredExe -PathType Leaf)) {
     throw "required Windows application is missing from MSI staging: $RequiredExe"
@@ -58,8 +58,8 @@ foreach ($RequiredExe in @($DesktopExe, $WindowsExe)) {
     throw "required Windows application is empty in MSI staging: $RequiredExe"
   }
 }
-$Wxs = Get-Content (Join-Path $Here "OpenSkydive.wxs") -Raw
-if ($Wxs -notmatch 'Target="\[INSTALLFOLDER\]bin\\openskydive-desktop\.exe"') {
+$Wxs = Get-Content (Join-Path $Here "Mac.wxs") -Raw
+if ($Wxs -notmatch 'Target="\[INSTALLFOLDER\]bin\\mac-desktop\.exe"') {
   throw "MSI Start Menu shortcut does not target the staged desktop application"
 }
 
@@ -82,7 +82,7 @@ if ($LASTEXITCODE -ne 0) { throw "pip install of the brain failed" }
 # Strip this machine's paths, as the macOS DMG build does:
 # - direct_url.json records the checkout this was installed from (file:///...);
 # - console-script launchers in Scripts\ embed the build-time python.exe path
-#   (the brain runs as `python.exe -m openskydive.cli`, pip as `python -m pip`);
+#   (the brain runs as `python.exe -m mac_bot.cli`, pip as `python -m pip`);
 # - byte-code is compiled once here with the stage folder stripped (-s) and a
 #   neutral prefix (-p), and unchecked-hash so it stays valid wherever it lands.
 #   -B stops this very run writing byte-code that still names the stage folder
@@ -93,11 +93,11 @@ if (Test-Path $Scripts) { Remove-Item -Recurse -Force $Scripts }
 Get-ChildItem -Path $PyDir -Recurse -Directory -Filter "__pycache__" | Remove-Item -Recurse -Force
 & $Python -I -B -m compileall -q -f -j 0 --invalidation-mode unchecked-hash -s $PyDir -p "brain\python" (Join-Path $PyDir "Lib")
 if ($LASTEXITCODE -ne 0) { throw "compileall failed" }
-& $Python -I -B -c "import openskydive, sys; print('brain', openskydive.__name__, sys.version)"
+& $Python -I -B -c "import mac_bot, sys; print('brain', mac_bot.__name__, sys.version)"
 if ($LASTEXITCODE -ne 0) { throw "the bundled brain does not import" }
-Copy-Item (Join-Path $Here "openskydive-brain.cmd") $Stage
-Copy-Item (Join-Path $Here "openskydive-speech-model.cmd") (Join-Path $Stage "bin")
-Copy-Item (Join-Path $Here "openskydive-run.cmd") (Join-Path $Stage "bin")
+Copy-Item (Join-Path $Here "mac-brain.cmd") $Stage
+Copy-Item (Join-Path $Here "mac-speech-model.cmd") (Join-Path $Stage "bin")
+Copy-Item (Join-Path $Here "mac-run.cmd") (Join-Path $Stage "bin")
 Copy-Item (Join-Path $Root "LICENSE") (Join-Path $Stage "LICENSE.txt")
 
 # Nothing in the package may name the checkout, the stage folder or the cargo
@@ -105,11 +105,11 @@ Copy-Item (Join-Path $Root "LICENSE") (Join-Path $Stage "LICENSE.txt")
 $Needles = @($Root, $Stage, $CargoHome) | ForEach-Object { $_; $_.Replace('\', '/') } | Select-Object -Unique
 # Third-party wheels are not ours to check: upstream builds embed their own CI
 # paths (a Rust crate's cargo path, which on a runner is this user's cargo home).
-# OpenSkydive's own package and metadata inside site-packages are still checked.
+# Mac's own package and metadata inside site-packages are still checked.
 $Site = (Join-Path $PyDir "Lib\site-packages") + "\"
 $Ours = Get-ChildItem -Path $Stage -Recurse -File | Where-Object {
   -not $_.FullName.StartsWith($Site, [System.StringComparison]::OrdinalIgnoreCase) -or
-  $_.FullName.Substring($Site.Length) -match '^openskydive([\\/]|-)'
+  $_.FullName.Substring($Site.Length) -match '^mac_bot([\\/]|-)'
 }
 $Hits = $Ours | Select-String -SimpleMatch -Pattern $Needles -List
 if ($Hits) {
@@ -123,8 +123,8 @@ if (-not (Test-Path (Join-Path $Tools "wix.exe"))) {
   dotnet tool install --tool-path $Tools wix --version $WixVersion
   if ($LASTEXITCODE -ne 0) { throw "cannot install WiX $WixVersion" }
 }
-$Msi = Join-Path $Out "OpenSkydive-$Version-x64.msi"
-& (Join-Path $Tools "wix.exe") build (Join-Path $Here "OpenSkydive.wxs") -arch x64 -d "Version=$Version" -d "StageDir=$Stage" -o $Msi
+$Msi = Join-Path $Out "Mac-$Version-x64.msi"
+& (Join-Path $Tools "wix.exe") build (Join-Path $Here "Mac.wxs") -arch x64 -d "Version=$Version" -d "StageDir=$Stage" -o $Msi
 if ($LASTEXITCODE -ne 0) { throw "wix build failed" }
 
 $Hash = (Get-FileHash -Algorithm SHA256 $Msi).Hash

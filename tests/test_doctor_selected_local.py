@@ -3,10 +3,10 @@
 import httpx
 import pytest
 
-from openskydive import cli
-from openskydive import app_readiness
-from openskydive.cli import doctor_fixes, main
-from openskydive.config import Config
+from mac_bot import cli
+from mac_bot import app_readiness
+from mac_bot.cli import doctor_fixes, main
+from mac_bot.config import Config
 
 ALL_OK = [
     ("Screen Recording", "ok", ""),
@@ -33,12 +33,12 @@ def _clear_keys(monkeypatch):
 
 
 def _doctor(monkeypatch, capsys, tmp_path, provider: str, handler) -> str:
-    """Run `openskydive doctor` end to end with the OS checks stubbed and the local servers mocked."""
+    """Run `mac doctor` end to end with the OS checks stubbed and the local servers mocked."""
     _clear_keys(monkeypatch)
     # Voice is set up (its default needs this key), so only the planner is checked.
     monkeypatch.setenv("OPENAI_API_KEY", "x")
     monkeypatch.chdir(tmp_path)
-    toml = tmp_path / "openskydive.toml"
+    toml = tmp_path / "mac_bot.toml"
     toml.write_text(f'provider = "{provider}"\ndecider = "local"\n')
     real = cli._local_servers
     monkeypatch.setattr(cli, "_local_servers", lambda cfg: real(cfg, transport=httpx.MockTransport(handler)))

@@ -3,7 +3,7 @@ import wave
 
 import pytest
 
-from openskydive.audio.sources import read_wav
+from mac_bot.audio.sources import read_wav
 
 
 @pytest.mark.parametrize("channels", [1, 2])

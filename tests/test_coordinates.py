@@ -10,12 +10,12 @@ import asyncio
 
 import pytest
 
-from openskydive.brain import Brain, BrainConfig, system_prompt
-from openskydive.capture.ring import FrameRing
-from openskydive.clock import SessionClock
-from openskydive.act.executor import Executor
-from openskydive.act.quartz import DryRunBackend
-from openskydive.commands import (
+from mac_bot.brain import Brain, BrainConfig, system_prompt
+from mac_bot.capture.ring import FrameRing
+from mac_bot.clock import SessionClock
+from mac_bot.act.executor import Executor
+from mac_bot.act.quartz import DryRunBackend
+from mac_bot.commands import (
     NORM1000,
     PIXELS,
     Command,
@@ -25,13 +25,13 @@ from openskydive.commands import (
     parse_all,
     parse_line,
 )
-from openskydive.config import Config
-from openskydive.decide.fake import FakeDecider
-from openskydive.providers import get_provider
-from openskydive.providers.fake import FakeProvider
-from openskydive.safety.gate import SafetyGate
-from openskydive.safety.killswitch import KillSwitch
-from openskydive.types import Frame
+from mac_bot.config import Config
+from mac_bot.decide.fake import FakeDecider
+from mac_bot.providers import get_provider
+from mac_bot.providers.fake import FakeProvider
+from mac_bot.safety.gate import SafetyGate
+from mac_bot.safety.killswitch import KillSwitch
+from mac_bot.types import Frame
 
 
 def one(text, w, h, space=NORM1000):
@@ -134,7 +134,7 @@ def test_prompt_names_the_grid_only_for_grid_models():
 
 def test_prompt_uses_menus_by_keyboard_and_its_keys_parse(monkeypatch):
     from types import SimpleNamespace
-    from openskydive import platforms
+    from mac_bot import platforms
 
     monkeypatch.setattr(platforms, "sys", SimpleNamespace(platform="darwin"))
     for space in (PIXELS, NORM1000):

@@ -17,10 +17,10 @@ from unittest.mock import patch
 import httpx
 import pytest
 
-from openskydive.audio import stt as stt_mod
-from openskydive.audio import write_wav
-from openskydive.audio.voice import TranscriptionFailed, stt_failure_reason
-from openskydive.cli import main
+from mac_bot.audio import stt as stt_mod
+from mac_bot.audio import write_wav
+from mac_bot.audio.voice import TranscriptionFailed, stt_failure_reason
+from mac_bot.cli import main
 
 from test_voice_local import _fake_capture
 
@@ -42,8 +42,8 @@ def run(tmp_path, monkeypatch, pcm, base_url="http://127.0.0.1:8000/v1"):
     write_wav(wav, pcm, RATE)
     script = tmp_path / "script.txt"
     script.write_text('press cmd+t\ndone "opened a new tab"\n')
-    monkeypatch.setenv("OPENSKYDIVE_FAKE_SCRIPT_FILE", str(script))
-    monkeypatch.setenv("OPENSKYDIVE_OPENAI_COMPATIBLE_BASE_URL", base_url)
+    monkeypatch.setenv("MAC_BOT_FAKE_SCRIPT_FILE", str(script))
+    monkeypatch.setenv("MAC_BOT_OPENAI_COMPATIBLE_BASE_URL", base_url)
     monkeypatch.setenv("OPENAI_COMPATIBLE_API_KEY", "test-key")  # keyless works too once #101 lands
     conf = tmp_path / "c.toml"
     conf.write_text(f"data_dir = {json.dumps(str(tmp_path))}\nruns_dir = {json.dumps(str(tmp_path / 'runs'))}\n")

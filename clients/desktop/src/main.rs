@@ -20,8 +20,8 @@ fn main() {
             .with_min_inner_size([560.0, 540.0]),
         ..Default::default()
     };
-    if let Err(error) = eframe::run_native("OpenSkydive", options, Box::new(|_| Ok(Box::new(DesktopApp::new())))) {
-        eprintln!("OpenSkydive desktop could not start: {error}");
+    if let Err(error) = eframe::run_native("Mac", options, Box::new(|_| Ok(Box::new(DesktopApp::new())))) {
+        eprintln!("Mac desktop could not start: {error}");
     }
 }
 
@@ -269,7 +269,7 @@ impl eframe::App for DesktopApp {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         self.poll();
         egui::CentralPanel::default().show(ctx, |ui| {
-            ui.heading("OpenSkydive");
+            ui.heading("Mac");
             ui.label("Give your desktop a task. Start in dry run to preview the steps.");
             ui.add_space(12.0);
 
@@ -421,7 +421,7 @@ fn brain_is_up(url: &str) -> bool {
 
 #[cfg(target_os = "windows")]
 fn source_brain_hint() -> &'static str {
-    "Brain not running. In the project folder, start .venv\\Scripts\\python.exe -m openskydive.cli serve."
+    "Brain not running. In the project folder, start .venv\\Scripts\\python.exe -m mac_bot.cli serve."
 }
 
 #[cfg(target_os = "linux")]
@@ -436,12 +436,12 @@ fn source_brain_hint() -> &'static str {
 
 #[cfg(target_os = "windows")]
 fn client_executable() -> Option<PathBuf> {
-    sibling_binary("openskydive-windows.exe")
+    sibling_binary("mac-windows.exe")
 }
 
 #[cfg(target_os = "linux")]
 fn client_executable() -> Option<PathBuf> {
-    sibling_binary("openskydive-linux")
+    sibling_binary("mac-linux")
 }
 
 #[cfg(not(any(target_os = "windows", target_os = "linux")))]
@@ -467,7 +467,7 @@ fn bundled_brain_command() -> Option<(PathBuf, Vec<String>)> {
             "-I".into(),
             "-B".into(),
             "-m".into(),
-            "openskydive.cli".into(),
+            "mac_bot.cli".into(),
             "serve".into(),
             "--host".into(),
             "127.0.0.1".into(),
@@ -477,7 +477,7 @@ fn bundled_brain_command() -> Option<(PathBuf, Vec<String>)> {
 
 #[cfg(target_os = "linux")]
 fn bundled_brain_command() -> Option<(PathBuf, Vec<String>)> {
-    let root = std::env::var_os("OPENSKYDIVE_APPDIR").map(PathBuf::from)?;
+    let root = std::env::var_os("MAC_BOT_APPDIR").map(PathBuf::from)?;
     let python = root.join("python").join("bin").join("python3");
     python.is_file().then_some((
         python,
@@ -485,7 +485,7 @@ fn bundled_brain_command() -> Option<(PathBuf, Vec<String>)> {
             "-I".into(),
             "-B".into(),
             "-m".into(),
-            "openskydive.cli".into(),
+            "mac_bot.cli".into(),
             "serve".into(),
             "--host".into(),
             "127.0.0.1".into(),

@@ -1,22 +1,22 @@
 #!/bin/sh
-# Capture OpenSkydive UI screenshots into ../.scratch/ui/, each cropped to a
-# OpenSkydive-owned window (the demo stage or an app window), never the desktop.
+# Capture Mac UI screenshots into ../.scratch/ui/, each cropped to a
+# Mac-owned window (the demo stage or an app window), never the desktop.
 #
 #   scripts/ui-shots.sh [overlay|windows|all]
 #
-# Uses `openskydive-client overlay-demo` (own backdrop, no input injected) and
-# `OpenSkydiveApp --shot NAME` (renders one window offscreen-safe and exits).
+# Uses `mac-client overlay-demo` (own backdrop, no input injected) and
+# `MacApp --shot NAME` (renders one window offscreen-safe and exits).
 set -eu
 cd "$(dirname "$0")/.."
 OUT="../.scratch/ui"
 mkdir -p "$OUT"
-OPENSKYDIVE_CLIENT=".build/debug/openskydive-client"
-APP=".build/debug/OpenSkydiveApp"
+MAC_BOT_CLIENT=".build/debug/mac-client"
+APP=".build/debug/MacApp"
 WHAT="${1:-all}"
 FRAME="$(mktemp -t ffframe)"
 
 shot_overlay() {  # state theme delay
-  "$OPENSKYDIVE_CLIENT" overlay-demo --state "$1" --theme "$2" --seconds "$(echo "$3 + 1.5" | bc)" --frame-file "$FRAME" >/dev/null 2>&1 &
+  "$MAC_BOT_CLIENT" overlay-demo --state "$1" --theme "$2" --seconds "$(echo "$3 + 1.5" | bc)" --frame-file "$FRAME" >/dev/null 2>&1 &
   pid=$!
   sleep "$3"
   screencapture -x -R "$(cat "$FRAME")" "$OUT/overlay-$1-$2.png"
@@ -25,7 +25,7 @@ shot_overlay() {  # state theme delay
 }
 
 shot_sheet() {  # theme
-  "$OPENSKYDIVE_CLIENT" overlay-demo --sheet --theme "$1" --seconds 3.5 --frame-file "$FRAME" >/dev/null 2>&1 &
+  "$MAC_BOT_CLIENT" overlay-demo --sheet --theme "$1" --seconds 3.5 --frame-file "$FRAME" >/dev/null 2>&1 &
   pid=$!
   sleep 2
   screencapture -x -o -l "$(cat "$FRAME")" "$OUT/buddy-states-$1.png"

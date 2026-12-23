@@ -7,9 +7,9 @@ import asyncio
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock
 
-from openskydive.config import Config
-from openskydive.server.session import Session
-from openskydive.types import Frame
+from mac_bot.config import Config
+from mac_bot.server.session import Session
+from mac_bot.types import Frame
 
 QUESTION = {"name": "q", "kind": "predicate", "instructions": "Is a dialog open?"}
 

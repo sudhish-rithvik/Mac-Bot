@@ -1,5 +1,5 @@
 #!/usr/bin/env swift
-// Generate OpenSkydive's macOS AppIcon.icns from the parachute mark.
+// Generate Mac's macOS AppIcon.icns from the parachute mark.
 // Usage: swift app/scripts/make_icon.swift [output.icns]
 import AppKit
 import CoreGraphics
@@ -145,7 +145,7 @@ func drawIcon(size px: Int) -> NSBitmapImageRep {
         options: []
     )
 
-    // Signature tilted specular highlight pill (matching assets/openskydive-logo-light.png).
+    // Signature tilted specular highlight pill (matching assets/mac_bot-logo-light.png).
     ctx.saveGState()
     let specCenter = pt(13.6, 13.8)
     ctx.translateBy(x: specCenter.x, y: specCenter.y)
@@ -169,7 +169,7 @@ func drawIcon(size px: Int) -> NSBitmapImageRep {
 }
 
 let fm = FileManager.default
-let tmpDir = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("OpenSkydive-\(ProcessInfo.processInfo.processIdentifier).iconset")
+let tmpDir = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("Mac-\(ProcessInfo.processInfo.processIdentifier).iconset")
 try? fm.removeItem(at: tmpDir)
 try fm.createDirectory(at: tmpDir, withIntermediateDirectories: true)
 
@@ -197,8 +197,8 @@ guard proc.terminationStatus == 0 else {
     exit(1)
 }
 
-// Keep a 512px preview copy only if OPENSKYDIVE_ICON_PREVIEW is set.
-if let preview = ProcessInfo.processInfo.environment["OPENSKYDIVE_ICON_PREVIEW"], !preview.isEmpty {
+// Keep a 512px preview copy only if MAC_BOT_ICON_PREVIEW is set.
+if let preview = ProcessInfo.processInfo.environment["MAC_BOT_ICON_PREVIEW"], !preview.isEmpty {
     try? fm.removeItem(atPath: preview)
     try fm.copyItem(at: tmpDir.appendingPathComponent("icon_512x512.png"), to: URL(fileURLWithPath: preview))
 }

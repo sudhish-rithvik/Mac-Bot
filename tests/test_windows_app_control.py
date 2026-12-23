@@ -5,8 +5,8 @@ from unittest.mock import Mock
 
 import pytest
 
-from openskydive.act import windows
-from openskydive.providers import windows_trust as trust
+from mac_bot.act import windows
+from mac_bot.providers import windows_trust as trust
 
 
 @pytest.fixture

@@ -7,9 +7,9 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from openskydive.brain import RunResult
-from openskydive.config import Config
-from openskydive.server.session import Session, failure_message
+from mac_bot.brain import RunResult
+from mac_bot.config import Config
+from mac_bot.server.session import Session, failure_message
 
 
 def finish(result=None, raises=None, monkeypatch=None):

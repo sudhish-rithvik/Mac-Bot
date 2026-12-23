@@ -3,13 +3,13 @@
 
 use std::time::Duration;
 
-use openskydive_client_core::fakes::{self, FakeHandles};
-use openskydive_client_core::media;
-use openskydive_client_core::privacy::{AxNode, CaptureScope, TargetBinding};
-use openskydive_client_core::protocol::*;
-use openskydive_client_core::safety::{ConfirmPolicy, Decision, UserEvent, UserEventKind};
-use openskydive_client_core::transport::{Incoming, MemTransport, Transport, mem_pair};
-use openskydive_client_core::{Client, ClientConfig};
+use mac_client_core::fakes::{self, FakeHandles};
+use mac_client_core::media;
+use mac_client_core::privacy::{AxNode, CaptureScope, TargetBinding};
+use mac_client_core::protocol::*;
+use mac_client_core::safety::{ConfirmPolicy, Decision, UserEvent, UserEventKind};
+use mac_client_core::transport::{Incoming, MemTransport, Transport, mem_pair};
+use mac_client_core::{Client, ClientConfig};
 use serde_json::{Value, json};
 
 const APP: TargetBinding = TargetBinding {
@@ -52,7 +52,7 @@ impl Brain {
 fn session(mode: Mode, private: bool) -> (Client<MemTransport>, Brain, FakeHandles) {
     let (client_end, brain_end) = mem_pair();
     let (backends, handles) = fakes::backends(private.then_some(APP));
-    let mut cfg = ClientConfig::new("openskydive-test/0.1");
+    let mut cfg = ClientConfig::new("mac_bot-test/0.1");
     cfg.mode = mode;
     if private {
         cfg.scope = CaptureScope::Private {
@@ -62,7 +62,7 @@ fn session(mode: Mode, private: bool) -> (Client<MemTransport>, Brain, FakeHandl
         };
     }
     let mut brain = Brain(brain_end);
-    brain.say("session.created", json!({"session": "s_1", "brain": "openskydive/0.2"}));
+    brain.say("session.created", json!({"session": "s_1", "brain": "mac_bot/0.2"}));
     let mut c = Client::new(cfg, client_end, backends);
     c.start(Duration::from_secs(1)).unwrap();
     let create = brain.expect("session.create");
@@ -279,9 +279,9 @@ fn guide_mode_refuses_every_acting_command_and_posts_nothing() {
 fn session_create_carries_the_platform() {
     let (client_end, brain_end) = mem_pair();
     let mut brain = Brain(brain_end);
-    brain.say("session.created", json!({"session": "s_1", "brain": "openskydive/0.2"}));
+    brain.say("session.created", json!({"session": "s_1", "brain": "mac_bot/0.2"}));
     let mut c = Client::new(
-        ClientConfig::new("openskydive-windows/0.1"),
+        ClientConfig::new("mac-windows/0.1"),
         client_end,
         fakes::backends(None).0,
     );
@@ -290,9 +290,9 @@ fn session_create_carries_the_platform() {
     let (_, mut brain2) = {
         let (client_end, brain_end) = mem_pair();
         let mut b = Brain(brain_end);
-        b.say("session.created", json!({"session": "s_2", "brain": "openskydive/0.2"}));
+        b.say("session.created", json!({"session": "s_2", "brain": "mac_bot/0.2"}));
         let mut c = Client::new(
-            ClientConfig::new("openskydive-test/0.1"),
+            ClientConfig::new("mac_bot-test/0.1"),
             client_end,
             fakes::backends(None).0,
         );
@@ -309,11 +309,11 @@ fn session_create_carries_the_platform() {
 fn drive_session() -> (Client<MemTransport>, Brain, FakeHandles) {
     let (client_end, brain_end) = mem_pair();
     let (backends, handles) = fakes::backends(None);
-    let mut cfg = ClientConfig::new("openskydive-test/0.1");
+    let mut cfg = ClientConfig::new("mac_bot-test/0.1");
     cfg.mode = Mode::Drive;
     cfg.drive_consent = true;
     let mut brain = Brain(brain_end);
-    brain.say("session.created", json!({"session": "s_1", "brain": "openskydive/0.2"}));
+    brain.say("session.created", json!({"session": "s_1", "brain": "mac_bot/0.2"}));
     let mut c = Client::new(cfg, client_end, backends);
     c.start(Duration::from_secs(1)).unwrap();
     brain.expect("session.create");

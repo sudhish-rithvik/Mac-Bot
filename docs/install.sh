@@ -1,29 +1,29 @@
 #!/bin/sh
-# Install OpenSkydive, the open-source voice and screen agent, in one line:
+# Install Mac, the open-source voice and screen agent, in one line:
 #
-#   curl -fsSL https://anil-matcha.github.io/open-skydive/install.sh | sh
+#   curl -fsSL https://raw.githubusercontent.com/creativalabsai-products/Mac-Bot/main/docs/install.sh | sh
 #
-# macOS 14+: downloads OpenSkydive-macOS.dmg from the latest release of
-# https://github.com/Anil-matcha/open-skydive, checks it against SHA256SUMS from the same release, copies
-# OpenSkydive.app to /Applications (or ~/Applications when /Applications is not
+# macOS 14+: downloads Mac-macOS.dmg from the latest release of
+# https://github.com/creativalabsai-products/Mac-Bot, checks it against SHA256SUMS from the same release, copies
+# Mac.app to /Applications (or ~/Applications when /Applications is not
 # writable), clears the download quarantine flag on that app only, and opens it.
-# Linux: puts the AppImage in ~/.local/bin/openskydive after the same check.
+# Linux: puts the AppImage in ~/.local/bin/mac_bot after the same check.
 # Windows: prints the MSI link.
 #
 # A checksum that is missing or does not match stops the script before
 # anything is mounted or installed. It never uses sudo.
 #
 # Optional settings (environment):
-#   OPENSKYDIVE_INSTALL_DIR   where OpenSkydive.app (macOS) or openskydive (Linux) goes
-#   OPENSKYDIVE_NO_OPEN=1     do not open the app when done
-#   OPENSKYDIVE_RELEASE_URL   fetch release files from here instead (mirrors, tests)
-#   OPENSKYDIVE_OS, OPENSKYDIVE_ARCH   override uname (tests)
+#   MAC_BOT_INSTALL_DIR   where Mac.app (macOS) or mac_bot (Linux) goes
+#   MAC_BOT_NO_OPEN=1     do not open the app when done
+#   MAC_BOT_RELEASE_URL   fetch release files from here instead (mirrors, tests)
+#   MAC_BOT_OS, MAC_BOT_ARCH   override uname (tests)
 set -eu
 
-REPO='Anil-matcha/open-skydive'
-DMG_NAME=OpenSkydive-macOS.dmg
-APPIMAGE_NAME=OpenSkydive-linux-x86_64.AppImage
-MSI_NAME=OpenSkydive-windows-x64.msi
+REPO='creativalabsai-products/Mac-Bot'
+DMG_NAME=Mac-macOS.dmg
+APPIMAGE_NAME=Mac-linux-x86_64.AppImage
+MSI_NAME=Mac-windows-x64.msi
 SUMS_NAME=SHA256SUMS
 
 TMP=""
@@ -45,8 +45,8 @@ cleanup() {
 }
 
 release_base() {
-  if [ -n "${OPENSKYDIVE_RELEASE_URL:-}" ]; then
-    BASE=${OPENSKYDIVE_RELEASE_URL%/}
+  if [ -n "${MAC_BOT_RELEASE_URL:-}" ]; then
+    BASE=${MAC_BOT_RELEASE_URL%/}
     return
   fi
   case "$REPO" in
@@ -86,7 +86,7 @@ verify() {
 }
 
 download_checked() {
-  TMP=$(mktemp -d "${TMPDIR:-/tmp}/openskydive-install.XXXXXX")
+  TMP=$(mktemp -d "${TMPDIR:-/tmp}/mac_bot-install.XXXXXX")
   say "Downloading $1"
   fetch "$BASE/$SUMS_NAME" "$TMP/$SUMS_NAME"
   fetch "$BASE/$1" "$TMP/$1"
@@ -96,11 +96,11 @@ download_checked() {
 install_macos() {
   ver=$(sw_vers -productVersion 2>/dev/null || echo 0)
   major=${ver%%.*}
-  [ "$major" -ge 14 ] 2>/dev/null || fail "OpenSkydive needs macOS 14 or newer (this Mac has $ver)."
+  [ "$major" -ge 14 ] 2>/dev/null || fail "Mac needs macOS 14 or newer (this Mac has $ver)."
   command -v hdiutil >/dev/null 2>&1 || fail "hdiutil not found"
 
-  if [ -n "${OPENSKYDIVE_INSTALL_DIR:-}" ]; then
-    DEST=$OPENSKYDIVE_INSTALL_DIR
+  if [ -n "${MAC_BOT_INSTALL_DIR:-}" ]; then
+    DEST=$MAC_BOT_INSTALL_DIR
   elif [ -w /Applications ]; then
     DEST=/Applications
   else
@@ -114,50 +114,50 @@ install_macos() {
   mkdir "$MNT"
   hdiutil attach -nobrowse -readonly -noautoopen -quiet -mountpoint "$MNT" "$TMP/$DMG_NAME" \
     || fail "could not open $DMG_NAME"
-  [ -d "$MNT/OpenSkydive.app" ] || fail "OpenSkydive.app is not in $DMG_NAME"
+  [ -d "$MNT/Mac.app" ] || fail "Mac.app is not in $DMG_NAME"
 
   mkdir -p "$DEST" || fail "cannot create $DEST"
   [ -w "$DEST" ] || fail "cannot write to $DEST"
-  STAGE="$DEST/.OpenSkydive.app.installing"
+  STAGE="$DEST/.Mac.app.installing"
   rm -rf "$STAGE"
-  ditto "$MNT/OpenSkydive.app" "$STAGE" || fail "could not copy OpenSkydive.app to $DEST"
+  ditto "$MNT/Mac.app" "$STAGE" || fail "could not copy Mac.app to $DEST"
   hdiutil detach -quiet "$MNT" >/dev/null 2>&1 || hdiutil detach -force -quiet "$MNT" >/dev/null 2>&1 || true
   MNT=""
 
-  if [ -e "$DEST/OpenSkydive.app" ]; then
-    rm -rf "$DEST/OpenSkydive.app" || fail "could not replace $DEST/OpenSkydive.app"
+  if [ -e "$DEST/Mac.app" ]; then
+    rm -rf "$DEST/Mac.app" || fail "could not replace $DEST/Mac.app"
   fi
-  mv "$STAGE" "$DEST/OpenSkydive.app" || fail "could not move OpenSkydive.app into $DEST"
+  mv "$STAGE" "$DEST/Mac.app" || fail "could not move Mac.app into $DEST"
   STAGE=""
   # Only this app, and only after its checksum matched.
-  xattr -dr com.apple.quarantine "$DEST/OpenSkydive.app" 2>/dev/null || true
-  say "Installed $DEST/OpenSkydive.app"
+  xattr -dr com.apple.quarantine "$DEST/Mac.app" 2>/dev/null || true
+  say "Installed $DEST/Mac.app"
 
-  if pgrep -x OpenSkydive >/dev/null 2>&1; then
-    say "OpenSkydive is running: quit it from the menu bar and open it again to use this version."
+  if pgrep -x Mac >/dev/null 2>&1; then
+    say "Mac is running: quit it from the menu bar and open it again to use this version."
   fi
-  if [ "${OPENSKYDIVE_NO_OPEN:-0}" != 1 ]; then
-    open "$DEST/OpenSkydive.app" || say "Open it from $DEST."
+  if [ "${MAC_BOT_NO_OPEN:-0}" != 1 ]; then
+    open "$DEST/Mac.app" || say "Open it from $DEST."
   fi
 }
 
 install_linux() {
-  arch=${OPENSKYDIVE_ARCH:-$(uname -m)}
+  arch=${MAC_BOT_ARCH:-$(uname -m)}
   case "$arch" in
     x86_64 | amd64) ;;
     *) fail "the Linux build is for x86_64; this machine is $arch" ;;
   esac
-  DEST=${OPENSKYDIVE_INSTALL_DIR:-"$HOME/.local/bin"}
+  DEST=${MAC_BOT_INSTALL_DIR:-"$HOME/.local/bin"}
 
   download_checked "$APPIMAGE_NAME"
 
   mkdir -p "$DEST" || fail "cannot create $DEST"
   chmod 755 "$TMP/$APPIMAGE_NAME"
-  mv "$TMP/$APPIMAGE_NAME" "$DEST/openskydive" || fail "could not write $DEST/openskydive"
-  say "Installed $DEST/openskydive"
+  mv "$TMP/$APPIMAGE_NAME" "$DEST/mac_bot" || fail "could not write $DEST/mac_bot"
+  say "Installed $DEST/mac_bot"
   case ":$PATH:" in
-    *":$DEST:"*) say "Run: openskydive" ;;
-    *) say "Run: $DEST/openskydive (or add $DEST to your PATH)" ;;
+    *":$DEST:"*) say "Run: mac_bot" ;;
+    *) say "Run: $DEST/mac_bot (or add $DEST to your PATH)" ;;
   esac
 }
 
@@ -166,7 +166,7 @@ main() {
   trap 'exit 130' INT TERM
   command -v curl >/dev/null 2>&1 || fail "curl not found"
   release_base
-  os=${OPENSKYDIVE_OS:-$(uname -s)}
+  os=${MAC_BOT_OS:-$(uname -s)}
   case "$os" in
     Darwin | darwin) install_macos ;;
     Linux | linux) install_linux ;;
@@ -175,7 +175,7 @@ main() {
       say "  $BASE/$MSI_NAME"
       say "Check it against $BASE/$SUMS_NAME"
       ;;
-    *) fail "no OpenSkydive build for $os" ;;
+    *) fail "no Mac build for $os" ;;
   esac
 }
 

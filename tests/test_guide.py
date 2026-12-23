@@ -8,10 +8,10 @@ import asyncio
 
 import pytest
 
-from openskydive.brain import BrainConfig
-from openskydive.brain.loop import Brain
-from openskydive.brain.prompt import build_context, system_prompt
-from openskydive.commands import (
+from mac_bot.brain import BrainConfig
+from mac_bot.brain.loop import Brain
+from mac_bot.brain.prompt import build_context, system_prompt
+from mac_bot.commands import (
     GUIDE_VERBS,
     MUTATING,
     NORM1000,
@@ -21,15 +21,15 @@ from openskydive.commands import (
     parse_all,
     parse_line,
 )
-from openskydive.clock import SessionClock
-from openskydive.act.executor import ExecResult
-from openskydive.act.events import HeldState
-from openskydive.capture.ring import FrameRing
-from openskydive.providers.fake import FakeProvider
-from openskydive.safety.gate import SafetyGate
-from openskydive.safety.killswitch import KillSwitch
-from openskydive.server.dispatch import WireSink
-from openskydive.types import Frame
+from mac_bot.clock import SessionClock
+from mac_bot.act.executor import ExecResult
+from mac_bot.act.events import HeldState
+from mac_bot.capture.ring import FrameRing
+from mac_bot.providers.fake import FakeProvider
+from mac_bot.safety.gate import SafetyGate
+from mac_bot.safety.killswitch import KillSwitch
+from mac_bot.server.dispatch import WireSink
+from mac_bot.types import Frame
 
 from test_elements import FIELD, RESULT, SEARCH, SEND, W, H, client, payload, table
 from test_server import frame, send, until
@@ -293,7 +293,7 @@ def test_where_do_i_search_points_at_the_search_field(monkeypatch):
             'say "Then press the Search button."\npoint #2\n',
         ]
     )
-    monkeypatch.setattr("openskydive.server.session.get_provider", lambda *_: planner)
+    monkeypatch.setattr("mac_bot.server.session.get_provider", lambda *_: planner)
 
     async def run():
         async with client(mode="guide", decider="fake") as (ws, s):
@@ -390,8 +390,8 @@ def test_guide_needs_the_client_to_offer_it():
 
 
 def test_scripted_planner_may_guide():
-    from openskydive.server.session import Session
-    from openskydive.config import Config
+    from mac_bot.server.session import Session
+    from mac_bot.config import Config
 
     s = Session(Config(provider="fake", decider="local"), ws=None)
     assert s.scripted_ok("guide") and s.scripted_ok("dry-run") and not s.scripted_ok("drive")

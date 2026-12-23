@@ -1,3 +1,3 @@
 fn main() {
-    std::process::exit(openskydive_windows::main());
+    std::process::exit(mac_windows::main());
 }

@@ -6,7 +6,7 @@
 //! Also: a full-screen frame, and the hooks seeing Esc twice.
 //!
 //! These inject input and capture the screen, so they only run when
-//! OPENSKYDIVE_WINDOWS_E2E=1 (CI sets it) and OPENSKYDIVE_PYTHON points at a Python
+//! MAC_BOT_WINDOWS_E2E=1 (CI sets it) and MAC_BOT_PYTHON points at a Python
 //! with the brain installed. Elsewhere they return at once.
 #![cfg(windows)]
 
@@ -18,13 +18,13 @@ use std::rc::Rc;
 use std::sync::mpsc::{Receiver, channel};
 use std::time::{Duration, Instant};
 
-use openskydive_client_core::backend::{Accessibility, AxAction, Capture, Frame};
-use openskydive_client_core::privacy::{self, AxNode, CapturePlan, CaptureScope, TargetBinding, WindowInfo};
-use openskydive_client_core::protocol::{AxElement, BrainEvent, DisplayInfo, Mode};
-use openskydive_client_core::safety::{Decision, InputArbiter};
-use openskydive_client_core::transport::WsTransport;
-use openskydive_client_core::{Client, ClientConfig};
-use openskydive_windows::{CLIENT_NAME, win};
+use mac_client_core::backend::{Accessibility, AxAction, Capture, Frame};
+use mac_client_core::privacy::{self, AxNode, CapturePlan, CaptureScope, TargetBinding, WindowInfo};
+use mac_client_core::protocol::{AxElement, BrainEvent, DisplayInfo, Mode};
+use mac_client_core::safety::{Decision, InputArbiter};
+use mac_client_core::transport::WsTransport;
+use mac_client_core::{Client, ClientConfig};
+use mac_windows::{CLIENT_NAME, win};
 
 const SECRET: &str = "fixture-secret-7f3a";
 
@@ -32,16 +32,16 @@ const SECRET: &str = "fixture-secret-7f3a";
 // Give each test the same lifetime as a standalone client, even when libtest
 // runs the tests sequentially on different threads.
 fn run_in_desktop_process(test: &str) -> bool {
-    if std::env::var("OPENSKYDIVE_WINDOWS_E2E").as_deref() != Ok("1") {
-        eprintln!("skipped: set OPENSKYDIVE_WINDOWS_E2E=1 on a Windows desktop you can give to the test");
+    if std::env::var("MAC_BOT_WINDOWS_E2E").as_deref() != Ok("1") {
+        eprintln!("skipped: set MAC_BOT_WINDOWS_E2E=1 on a Windows desktop you can give to the test");
         return false;
     }
-    if std::env::var("OPENSKYDIVE_DESKTOP_TEST").as_deref() == Ok(test) {
+    if std::env::var("MAC_BOT_DESKTOP_TEST").as_deref() == Ok(test) {
         return true;
     }
     let status = Command::new(std::env::current_exe().unwrap())
         .args(["--exact", test, "--nocapture"])
-        .env("OPENSKYDIVE_DESKTOP_TEST", test)
+        .env("MAC_BOT_DESKTOP_TEST", test)
         .status()
         .expect("start isolated Windows test");
     assert!(status.success(), "{test} failed in its desktop process: {status}");
@@ -77,8 +77,8 @@ fn lines(child: &mut Child) -> Receiver<String> {
 
 /// The real brain with the scripted fake model, reading its replies from `script`.
 fn brain(script: &PathBuf) -> Option<(Proc, String)> {
-    let Ok(python) = std::env::var("OPENSKYDIVE_PYTHON") else {
-        eprintln!("skipped: set OPENSKYDIVE_PYTHON to a Python with the brain installed");
+    let Ok(python) = std::env::var("MAC_BOT_PYTHON") else {
+        eprintln!("skipped: set MAC_BOT_PYTHON to a Python with the brain installed");
         return None;
     };
     let root = repo();
@@ -89,7 +89,7 @@ fn brain(script: &PathBuf) -> Option<(Proc, String)> {
         .args(["--provider", "fake:scripted", "--data-dir"])
         .arg(&data)
         .current_dir(&root)
-        .env("OPENSKYDIVE_FAKE_SCRIPT_FILE", script)
+        .env("MAC_BOT_FAKE_SCRIPT_FILE", script)
         .env_remove("OPENAI_API_KEY")
         .env_remove("ANTHROPIC_API_KEY")
         .env_remove("GEMINI_API_KEY")
@@ -118,7 +118,7 @@ struct Fixture {
 }
 
 fn fixture() -> Fixture {
-    let mut child = Command::new(env!("CARGO_BIN_EXE_openskydive-fixture"))
+    let mut child = Command::new(env!("CARGO_BIN_EXE_mac_bot-fixture"))
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .spawn()
@@ -205,7 +205,7 @@ fn private_background_session_types_and_presses_through_ui_automation() {
 
     let deadline = Instant::now() + Duration::from_secs(10);
     let target = loop {
-        match win::find_target("openskydive-fixture") {
+        match win::find_target("mac_bot-fixture") {
             Ok(t) => break t,
             Err(e) if Instant::now() > deadline => panic!("{e}"),
             Err(_) => std::thread::sleep(Duration::from_millis(100)),
@@ -232,7 +232,7 @@ fn private_background_session_types_and_presses_through_ui_automation() {
     cfg.scope = CaptureScope::Private {
         display: 1,
         binding: target,
-        name: "openskydive-fixture".into(),
+        name: "mac_bot-fixture".into(),
     };
     assert_eq!(cfg.platform.as_deref(), Some("windows"));
     let t = WsTransport::connect(&url, Duration::from_secs(5)).unwrap();
@@ -261,7 +261,7 @@ fn private_background_session_types_and_presses_through_ui_automation() {
     std::fs::write(
         &script,
         format!(
-            "type #{} \"hello from openskydive\"\npress #{}\ndone \"typed and pressed\"\n",
+            "type #{} \"hello from mac_bot\"\npress #{}\ndone \"typed and pressed\"\n",
             field.n.unwrap(),
             button.n.unwrap()
         ),
@@ -300,7 +300,7 @@ fn private_background_session_types_and_presses_through_ui_automation() {
         .out
         .recv_timeout(Duration::from_secs(5))
         .expect("the fixture saw no press");
-    assert_eq!(pressed, "pressed name=hello from openskydive");
+    assert_eq!(pressed, "pressed name=hello from mac_bot");
 
     // Privacy: the secret never left the client, nothing else was read.
     let mut seen = Vec::new();
@@ -320,8 +320,8 @@ fn full_screen_capture_sends_the_primary_display() {
     if !run_in_desktop_process("full_screen_capture_sends_the_primary_display") {
         return;
     }
-    if std::env::var("OPENSKYDIVE_WINDOWS_E2E_FULLSCREEN").as_deref() != Ok("1") {
-        eprintln!("skipped: set OPENSKYDIVE_WINDOWS_E2E_FULLSCREEN=1 on a desktop that supports full-screen capture");
+    if std::env::var("MAC_BOT_WINDOWS_E2E_FULLSCREEN").as_deref() != Ok("1") {
+        eprintln!("skipped: set MAC_BOT_WINDOWS_E2E_FULLSCREEN=1 on a desktop that supports full-screen capture");
         return;
     }
     win::init().unwrap();
@@ -363,8 +363,8 @@ fn the_hooks_see_the_users_escape_twice_and_ignore_the_agents() {
         std::thread::sleep(Duration::from_millis(50));
     };
     // The agent's own Esc (tagged) twice: ignored.
-    esc(openskydive_windows::keys::EXTRA_INFO);
-    esc(openskydive_windows::keys::EXTRA_INFO);
+    esc(mac_windows::keys::EXTRA_INFO);
+    esc(mac_windows::keys::EXTRA_INFO);
     std::thread::sleep(Duration::from_millis(200));
     let mut a = InputArbiter::new();
     let decisions: Vec<Decision> = monitor.drain().into_iter().map(|e| a.observe(e, true)).collect();
@@ -385,13 +385,13 @@ fn drive_holds_are_tracked_released_and_kept_on_the_target() {
     if !run_in_desktop_process("drive_holds_are_tracked_released_and_kept_on_the_target") {
         return;
     }
-    use openskydive_client_core::plan::PlannedEvent;
+    use mac_client_core::plan::PlannedEvent;
     use windows::Win32::UI::Input::KeyboardAndMouse::GetAsyncKeyState;
     win::init().unwrap();
     let fx = fixture();
     let deadline = Instant::now() + Duration::from_secs(10);
     let target = loop {
-        match win::find_target("openskydive-fixture") {
+        match win::find_target("mac_bot-fixture") {
             Ok(t) => break t,
             Err(e) if Instant::now() > deadline => panic!("{e}"),
             Err(_) => std::thread::sleep(Duration::from_millis(100)),
@@ -424,7 +424,7 @@ fn drive_holds_are_tracked_released_and_kept_on_the_target() {
     let away = [
         PlannedEvent::MouseMove { x: 5.0, y: 5.0 },
         PlannedEvent::MouseDown {
-            button: openskydive_client_core::lines::Button::Left,
+            button: mac_client_core::lines::Button::Left,
         },
     ];
     assert!(

@@ -1,5 +1,5 @@
 // swift-tools-version: 6.0
-// OpenSkydive macOS client. Builds with Command Line Tools only (no Xcode):
+// Mac macOS client. Builds with Command Line Tools only (no Xcode):
 //   swift build && swift test
 import Foundation
 import PackageDescription
@@ -37,22 +37,22 @@ let testSwift: [SwiftSetting] = v5 + (hasCLTTesting
 let testLink: [LinkerSetting] = hasCLTTesting ? [.unsafeFlags(["-F", cltFrameworks, "-Xlinker", "-rpath", "-Xlinker", cltFrameworks])] : []
 
 let package = Package(
-    name: "OpenSkydive",
+    name: "Mac",
     platforms: [.macOS(.v14)],
     products: [
-        .library(name: "OpenSkydiveCore", targets: ["OpenSkydiveCore"]),
-        .library(name: "OpenSkydiveClient", targets: ["OpenSkydiveClient"]),
-        .executable(name: "OpenSkydiveApp", targets: ["OpenSkydiveApp"]),
-        .executable(name: "openskydive-client", targets: ["openskydive-client"]),
+        .library(name: "MacCore", targets: ["MacCore"]),
+        .library(name: "MacClient", targets: ["MacClient"]),
+        .executable(name: "MacApp", targets: ["MacApp"]),
+        .executable(name: "mac-client", targets: ["mac-client"]),
         .executable(name: "FixtureApp", targets: ["FixtureApp"]),
     ],
     targets: [
         // Pure Foundation: protocol, parser, mapping, event planning, kill switch.
-        .target(name: "OpenSkydiveCore", swiftSettings: v5),
+        .target(name: "MacCore", swiftSettings: v5),
         // macOS frameworks: capture, audio, executor, input tap, overlay, session.
         .target(
-            name: "OpenSkydiveClient",
-            dependencies: ["OpenSkydiveCore"],
+            name: "MacClient",
+            dependencies: ["MacCore"],
             swiftSettings: v5,
             linkerSettings: [
                 .linkedFramework("ScreenCaptureKit"),
@@ -66,17 +66,17 @@ let package = Package(
             ]
         ),
         .executableTarget(
-            name: "OpenSkydiveApp",
-            dependencies: ["OpenSkydiveCore", "OpenSkydiveClient"],
+            name: "MacApp",
+            dependencies: ["MacCore", "MacClient"],
             swiftSettings: v5,
             linkerSettings: [.linkedFramework("Carbon"), .linkedFramework("Security")]
         ),
-        .executableTarget(name: "openskydive-client", dependencies: ["OpenSkydiveCore", "OpenSkydiveClient"], swiftSettings: v5),
+        .executableTarget(name: "mac-client", dependencies: ["MacCore", "MacClient"], swiftSettings: v5),
         .executableTarget(name: "FixtureApp", swiftSettings: v5),
-        .testTarget(name: "OpenSkydiveAppTests", dependencies: ["OpenSkydiveApp"], swiftSettings: testSwift, linkerSettings: testLink),
-        .testTarget(name: "OpenSkydiveCoreTests", dependencies: ["OpenSkydiveCore"], swiftSettings: testSwift, linkerSettings: testLink),
+        .testTarget(name: "MacAppTests", dependencies: ["MacApp"], swiftSettings: testSwift, linkerSettings: testLink),
+        .testTarget(name: "MacCoreTests", dependencies: ["MacCore"], swiftSettings: testSwift, linkerSettings: testLink),
         .testTarget(
-            name: "OpenSkydiveClientTests", dependencies: ["OpenSkydiveCore", "OpenSkydiveClient"],
+            name: "MacClientTests", dependencies: ["MacCore", "MacClient"],
             swiftSettings: testSwift, linkerSettings: testLink),
     ]
 )

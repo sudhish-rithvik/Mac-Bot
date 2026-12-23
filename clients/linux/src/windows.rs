@@ -5,7 +5,7 @@
 
 use std::collections::HashMap;
 
-use openskydive_client_core::privacy::{ProcessProbe, TargetBinding, WindowInfo};
+use mac_client_core::privacy::{ProcessProbe, TargetBinding, WindowInfo};
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct X11Window {
@@ -287,10 +287,10 @@ mod tests {
 
     #[test]
     fn no_frame_is_sent_after_a_resize_right_after_tracking() {
-        use openskydive_client_core::fakes::{self, FakeCapture};
-        use openskydive_client_core::privacy::CaptureScope;
-        use openskydive_client_core::transport::{Transport, mem_pair};
-        use openskydive_client_core::{Client, ClientConfig};
+        use mac_client_core::fakes::{self, FakeCapture};
+        use mac_client_core::privacy::CaptureScope;
+        use mac_client_core::transport::{Transport, mem_pair};
+        use mac_client_core::{Client, ClientConfig};
         use std::time::Duration;
 
         let target = TargetBinding {
@@ -312,9 +312,9 @@ mod tests {
         let grabs = capture.grabs.clone();
         backends.capture = Box::new(capture);
         let (client_end, mut brain) = mem_pair();
-        let created = r#"{"type":"session.created","id":"e","session":"s_1","ts":1.0,"data":{"session":"s_1","brain":"openskydive/0.2"}}"#;
+        let created = r#"{"type":"session.created","id":"e","session":"s_1","ts":1.0,"data":{"session":"s_1","brain":"mac_bot/0.2"}}"#;
         brain.send_text(created.into()).unwrap();
-        let mut cfg = ClientConfig::new("openskydive-linux");
+        let mut cfg = ClientConfig::new("mac-linux");
         cfg.scope = CaptureScope::Private {
             display: 1,
             binding: target,

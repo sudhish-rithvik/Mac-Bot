@@ -1,16 +1,16 @@
 import asyncio
 
-from openskydive.act.executor import Executor
-from openskydive.act.quartz import DryRunBackend
-from openskydive.brain import Brain, BrainConfig, timing_table
-from openskydive.capture.ring import FrameRing
-from openskydive.clock import SessionClock
-from openskydive.decide.fake import FakeDecider
-from openskydive.providers.fake import FakeProvider
-from openskydive.safety.gate import SafetyGate
-from openskydive.safety.killswitch import KillSwitch
-from openskydive.telemetry import Telemetry, read_run
-from openskydive.types import DisplayGeometry, Frame
+from mac_bot.act.executor import Executor
+from mac_bot.act.quartz import DryRunBackend
+from mac_bot.brain import Brain, BrainConfig, timing_table
+from mac_bot.capture.ring import FrameRing
+from mac_bot.clock import SessionClock
+from mac_bot.decide.fake import FakeDecider
+from mac_bot.providers.fake import FakeProvider
+from mac_bot.safety.gate import SafetyGate
+from mac_bot.safety.killswitch import KillSwitch
+from mac_bot.telemetry import Telemetry, read_run
+from mac_bot.types import DisplayGeometry, Frame
 
 DISPLAY = DisplayGeometry(1, 0, 0, 1512, 982, 2.0)
 
@@ -286,7 +286,7 @@ def test_step_done_timeout_does_not_report_success_or_repeat_an_action():
 
 
 def test_missing_step_done_probability_is_unverified():
-    from openskydive.decide.base import Answer
+    from mac_bot.decide.base import Answer
 
     class NoProbability(FakeDecider):
         async def decide(self, questions, **kwargs):

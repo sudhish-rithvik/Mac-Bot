@@ -1,0 +1,47 @@
+<!--
+  Mac for Windows: the client binary and the bundled brain (a standalone
+  CPython with the brain and its pinned dependencies). WiX Toolset 5, built by
+  build-msi.ps1, which stages the files and passes the two variables below.
+  Per-machine install into Program Files; bin\ goes on PATH.
+
+  Not built or installed on a real machine yet (see ../README.md).
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package
+      Name="Mac"
+      Manufacturer="Mac"
+      Version="$(var.Version)"
+      UpgradeCode="6A7FA0BB-28E8-52A4-881F-E0E291DDF086"
+      Scope="perMachine"
+      Compressed="yes">
+    <MajorUpgrade DowngradeErrorMessage="A newer version of Mac is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="Mac" />
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Directory Id="MacPrograms" Name="Mac" />
+    </StandardDirectory>
+
+    <!-- Everything build-msi.ps1 staged: bin\, brain\, mac-brain.cmd, LICENSE. -->
+    <ComponentGroup Id="Staged" Directory="INSTALLFOLDER">
+      <Files Include="$(var.StageDir)\**" />
+    </ComponentGroup>
+
+    <Component Id="PathEntry" Directory="INSTALLFOLDER" Guid="AFA1D0CA-EC2F-56B9-9227-5CC6FB1F1C14">
+      <Environment Id="MacPath" Name="PATH" Value="[INSTALLFOLDER]bin" Permanent="no" Part="last" Action="set" System="yes" />
+    </Component>
+    <Component Id="DesktopStartMenuShortcut" Directory="MacPrograms" Guid="4FA25FA9-0E28-5EEF-AF82-518967816A95">
+      <Shortcut Id="MacDesktopShortcut" Name="Mac" Target="[INSTALLFOLDER]bin\mac-desktop.exe" WorkingDirectory="INSTALLFOLDER" />
+      <RemoveFolder Id="RemoveMacPrograms" On="uninstall" />
+      <RegistryValue Root="HKLM" Key="Software\Mac" Name="DesktopShortcut" Type="integer" Value="1" KeyPath="yes" />
+    </Component>
+
+    <Feature Id="Main" Title="Mac" Level="1">
+      <ComponentGroupRef Id="Staged" />
+      <ComponentRef Id="PathEntry" />
+      <ComponentRef Id="DesktopStartMenuShortcut" />
+    </Feature>
+  </Package>
+</Wix>

@@ -8,10 +8,10 @@
 
 use std::time::Duration;
 
-use openskydive_client_core::backend::Input;
-use openskydive_client_core::plan::{Held, PlannedEvent};
-use openskydive_client_core::privacy::TargetBinding;
-use openskydive_client_core::protocol::Mode;
+use mac_client_core::backend::Input;
+use mac_client_core::plan::{Held, PlannedEvent};
+use mac_client_core::privacy::TargetBinding;
+use mac_client_core::protocol::Mode;
 use windows::Win32::Foundation::{HWND, LPARAM, POINT, WPARAM};
 use windows::Win32::Graphics::Gdi::ScreenToClient;
 use windows::Win32::UI::Input::KeyboardAndMouse::{

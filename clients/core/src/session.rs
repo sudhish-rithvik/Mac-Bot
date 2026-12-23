@@ -22,7 +22,7 @@ use crate::transport::{Incoming, Transport};
 
 #[derive(Debug, Clone)]
 pub struct ClientConfig {
-    /// `client` in session.create, e.g. "openskydive-windows/0.1".
+    /// `client` in session.create, e.g. "mac-windows/0.1".
     pub client_name: String,
     pub mode: Mode,
     pub scope: CaptureScope,

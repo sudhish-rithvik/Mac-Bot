@@ -3,7 +3,7 @@ $repo = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 $python = Join-Path $repo ".venv\Scripts\python.exe"
 $model = Join-Path $repo ".scratch\voice-tiny-en"
 if (-not (Test-Path -LiteralPath $python)) {
-    throw "Install the OpenSkydive project and Windows voice dependencies first."
+    throw "Install the Mac project and Windows voice dependencies first."
 }
 Push-Location $repo
 try {
@@ -13,7 +13,7 @@ try {
         & $python -c "from huggingface_hub import snapshot_download; snapshot_download('Systran/faster-whisper-tiny.en', allow_patterns=['model.bin','tokenizer.json','vocabulary.*','config.json'], local_dir='.scratch/voice-tiny-en')"
         if ($LASTEXITCODE -ne 0) { throw "Could not download the local speech model." }
     }
-    Write-Host "Starting OpenSkydive. Wait for Listening. Esc twice stops voice control."
+    Write-Host "Starting Mac. Wait for Listening. Esc twice stops voice control."
     $reviewArgs = @()
     $snapshots = Join-Path $repo ".scratch\whisper-models\hub\models--Systran--faster-whisper-base\snapshots"
     if (Test-Path -LiteralPath $snapshots) {
@@ -23,9 +23,9 @@ try {
         } | Sort-Object LastWriteTime -Descending | Select-Object -First 1
         if ($review) { $reviewArgs = @("--voice-review-model", $review.FullName) }
     }
-    & $python -m openskydive.cli run --provider chatgpt: --decider local --voice --voice-loop @reviewArgs `
+    & $python -m mac_bot.cli run --provider chatgpt: --decider local --voice --voice-loop @reviewArgs `
         --voice-model $model --stt whisper-local --stt-language en --live --yes-live --max-turns 12
-    if ($LASTEXITCODE -notin @(0, 130)) { throw "OpenSkydive exited with code $LASTEXITCODE" }
+    if ($LASTEXITCODE -notin @(0, 130)) { throw "Mac exited with code $LASTEXITCODE" }
 } finally {
     Pop-Location
 }

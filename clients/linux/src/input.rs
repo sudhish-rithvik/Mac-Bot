@@ -6,11 +6,11 @@
 //! posts system input through XTest (X11) or the RemoteDesktop portal
 //! (Wayland); both use the operations below.
 
-use openskydive_client_core::backend::Input;
-use openskydive_client_core::lines::Button;
-use openskydive_client_core::plan::PlannedEvent;
-use openskydive_client_core::privacy::TargetBinding;
-use openskydive_client_core::protocol::Mode;
+use mac_client_core::backend::Input;
+use mac_client_core::lines::Button;
+use mac_client_core::plan::PlannedEvent;
+use mac_client_core::privacy::TargetBinding;
+use mac_client_core::protocol::Mode;
 
 use crate::keysyms;
 

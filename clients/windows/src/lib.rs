@@ -1,7 +1,7 @@
-//! OpenSkydive client for Windows.
+//! Mac client for Windows.
 //!
 //! The session, protocol, safety and privacy rules come from
-//! `openskydive-client-core`. This crate adds the Windows backends:
+//! `mac-client-core`. This crate adds the Windows backends:
 //!
 //! - capture: Windows.Graphics.Capture. Full screen (the default): one
 //!   monitor item. Private mode (opt-in): one item per top-level window of
@@ -31,10 +31,10 @@ pub mod winlist;
 #[cfg(windows)]
 pub mod win;
 
-use openskydive_client_core::fakes;
-use openskydive_client_core::runner::{self, Args, FAKE_TARGET, RunHooks};
+use mac_client_core::fakes;
+use mac_client_core::runner::{self, Args, FAKE_TARGET, RunHooks};
 
-pub const CLIENT_NAME: &str = "openskydive-windows/0.1";
+pub const CLIENT_NAME: &str = "mac-windows/0.1";
 
 /// Shown before the first frame: what is shared, with whom, and how to stop.
 pub fn disclosure(a: &Args) -> String {
@@ -52,9 +52,9 @@ fn disclosure_with_note(a: &Args, has_app_note: bool) -> String {
         ""
     };
     format!(
-        "OpenSkydive is sharing {what} with the brain at {} until this run ends. \
+        "Mac is sharing {what} with the brain at {} until this run ends. \
          Windows draws a yellow border around what is shared. Press Esc twice to stop everything. \
-         Esc twice may not reach OpenSkydive while a window running as administrator has focus; \
+         Esc twice may not reach Mac while a window running as administrator has focus; \
          click another window first, or close this terminal to stop.{note}",
         a.brain,
     )

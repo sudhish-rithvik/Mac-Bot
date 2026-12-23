@@ -5,13 +5,13 @@ from unittest.mock import AsyncMock, patch
 
 import httpx
 
-from openskydive.decide.base import Question
-from openskydive.decide.jev import JevDecider
-from openskydive.decide.openai_decisions import OpenAIDecisions
-from openskydive.decide.structured import StructuredDecider
-from openskydive.providers.base import Frame, Message, ProviderError, ToolSpec
-from openskydive.providers.openai_realtime import OpenAIRealtime
-from openskydive.providers.openai_responses import OpenAIResponses
+from mac_bot.decide.base import Question
+from mac_bot.decide.jev import JevDecider
+from mac_bot.decide.openai_decisions import OpenAIDecisions
+from mac_bot.decide.structured import StructuredDecider
+from mac_bot.providers.base import Frame, Message, ProviderError, ToolSpec
+from mac_bot.providers.openai_realtime import OpenAIRealtime
+from mac_bot.providers.openai_responses import OpenAIResponses
 
 FRAME = Frame(b"abc", 2, 1, 0)
 QUESTIONS = [
@@ -27,7 +27,7 @@ def mock_http(handler):
     # Decisions uses the pooled client from providers._http; Jev opens its own.
     with (
         patch("httpx.AsyncClient", return_value=client),
-        patch("openskydive.decide.openai_decisions.client", return_value=client),
+        patch("mac_bot.decide.openai_decisions.client", return_value=client),
     ):
         yield client
 
@@ -104,9 +104,9 @@ class AdapterTests(IsolatedAsyncioTestCase):
         self.assertEqual(result[0].probability, 0.7)
 
     def test_jev_openrouter_spec_is_opt_in(self):
-        from openskydive.cli import _key_vendor
-        from openskydive.config import Config
-        from openskydive.decide import get_decider
+        from mac_bot.cli import _key_vendor
+        from mac_bot.config import Config
+        from mac_bot.decide import get_decider
 
         d = get_decider("jev:openrouter:typesafe/jev-1.14", Config())
         self.assertTrue(d.openrouter)
@@ -179,7 +179,7 @@ class AdapterTests(IsolatedAsyncioTestCase):
             '{"type":"response.output_text.delta","delta":"OK"}',
             '{"type":"response.done","response":{"status":"completed"}}',
         ]
-        with patch("openskydive.providers.openai_realtime.connect") as connect:
+        with patch("mac_bot.providers.openai_realtime.connect") as connect:
             connect.return_value.__aenter__.return_value = ws
             stream = OpenAIRealtime(api_key="test").stream([], images=[FRAME], audio=audio())
             self.assertEqual([x async for x in stream], ["OK"])

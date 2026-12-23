@@ -1,5 +1,5 @@
 //! Client <-> brain wire contract, v1. The source of truth is
-//! `protocol/openskydive-protocol.v1.json`; `clients/core/tests/spec.rs` checks this file
+//! `protocol/mac_bot-protocol.v1.json`; `clients/core/tests/spec.rs` checks this file
 //! against it.
 
 use serde::{Deserialize, Serialize};
@@ -133,14 +133,14 @@ impl Mode {
 /// (ctrl shortcuts on Windows and Linux, cmd on macOS).
 pub const PLATFORMS: [&str; 3] = ["macos", "windows", "linux"];
 
-/// The platform a client binary declares, from its name: "openskydive-windows/…"
-/// is windows, "openskydive-linux/…" linux. Other names (tests) declare none and
+/// The platform a client binary declares, from its name: "mac-windows/…"
+/// is windows, "mac-linux/…" linux. Other names (tests) declare none and
 /// the brain assumes macOS.
 pub fn platform_of(client_name: &str) -> Option<&'static str> {
     let base = client_name.split('/').next().unwrap_or_default();
     match base {
-        "openskydive-windows" => Some("windows"),
-        "openskydive-linux" => Some("linux"),
+        "mac-windows" => Some("windows"),
+        "mac-linux" => Some("linux"),
         _ => None,
     }
 }
@@ -451,10 +451,10 @@ mod tests {
 
     #[test]
     fn platform_comes_from_the_client_binary() {
-        assert_eq!(platform_of("openskydive-windows/0.1"), Some("windows"));
-        assert_eq!(platform_of("openskydive-linux/0.1"), Some("linux"));
-        assert_eq!(platform_of("openskydive-test/0.1"), None);
-        assert_eq!(platform_of("openskydive-windows-evil/0.1"), None);
+        assert_eq!(platform_of("mac-windows/0.1"), Some("windows"));
+        assert_eq!(platform_of("mac-linux/0.1"), Some("linux"));
+        assert_eq!(platform_of("mac_bot-test/0.1"), None);
+        assert_eq!(platform_of("mac-windows-evil/0.1"), None);
         assert!(PLATFORMS.contains(&"windows"));
     }
 

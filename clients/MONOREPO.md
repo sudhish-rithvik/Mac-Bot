@@ -1,6 +1,6 @@
-# Open Skydive repository layout and the Windows and Linux clients
+# Mac repository layout and the Windows and Linux clients
 
-Open Skydive has one brain and one client per OS. The brain (Python) plans. Each
+Mac has one brain and one client per OS. The brain (Python) plans. Each
 client captures the screen, reads accessibility, and acts. They speak one
 protocol, written down in `protocol/` and checked against every
 implementation by tests.
@@ -8,18 +8,18 @@ implementation by tests.
 ## Layout
 
 ```
-src/openskydive/          Python brain
+src/mac_bot/          Python brain
 tests/                     brain tests
 app/                       macOS client (Swift app, headless client, FixtureApp)
 clients/
   core/                    Rust: protocol, session, safety, privacy, fakes (Windows and Linux)
-  windows/                 Rust: Windows backends and the openskydive-windows binary
-  linux/                   Rust: Linux backends and the openskydive-linux binary
+  windows/                 Rust: Windows backends and the mac-windows binary
+  linux/                   Rust: Linux backends and the mac-linux binary
   desktop/                 Rust: shared Windows/Linux native task window
   scripts/fake_brain.py    the real brain with the scripted fake model, for client tests
   Cargo.toml, Cargo.lock   Rust workspace, every dependency pinned
 protocol/
-  openskydive-protocol.v1.json   the protocol as JSON Schema (2020-12)
+  mac_bot-protocol.v1.json   the protocol as JSON Schema (2020-12)
   README.md
 pyproject.toml             builds the brain
 Makefile                   one target per part
@@ -49,7 +49,7 @@ Try a client against a local brain with the fakes:
 
 ```
 make brain        # terminal 1: ws://127.0.0.1:8765/v1/session
-cargo run --manifest-path clients/Cargo.toml -p openskydive-windows -- --fake --text "show me a dry run"
+cargo run --manifest-path clients/Cargo.toml -p mac-windows -- --fake --text "show me a dry run"
 ```
 
 ## Why Rust for Windows and Linux
@@ -119,5 +119,5 @@ real Linux, see `clients/README.md`):
 
 The Windows key and pointer mapping (`clients/windows/src/keys.rs`) is ported
 from the Windows port in the aievolutionpl/Voice-control-agent fork
-(`src/openskydive/act/windows.py`, MIT,
+(`src/mac_bot/act/windows.py`, MIT,
 https://github.com/aievolutionpl/Voice-control-agent/blob/main/LICENSE).

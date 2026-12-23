@@ -3,13 +3,13 @@ requires = ["setuptools==84.2.1"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "openskydive"
+name = "mac-bot"
 version = "0.1.5"
-description = "Open-source, model-agnostic voice-and-screen computer-use agent for macOS, with an experimental Windows CLI"
+description = "Open-source, model-agnostic desktop assistant with voice, screen understanding, and computer control"
 readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.11"
-authors = [{ name = "Open Skydive contributors" }]
+authors = [{ name = "Mac contributors" }]
 classifiers = [
   "Operating System :: MacOS :: MacOS X",
   "Operating System :: Microsoft :: Windows",
@@ -98,15 +98,15 @@ dev = ["pytest==9.2.0", "iniconfig==2.3.1", "packaging==26.4", "pluggy==1.7.0", 
        "coverage==7.18.0"]
 
 [project.scripts]
-openskydive = "openskydive.cli:main"
+mac = "mac_bot.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.setuptools.package-data]
 # tested_models.json: the providers catalog. update_keys.json: public keys that
-# sign the update manifest (design: src/openskydive/update.py).
-openskydive = ["tested_models.json", "update_keys.json"]
+# sign the update manifest (design: src/mac_bot/update.py).
+mac_bot = ["tested_models.json", "update_keys.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -133,12 +133,12 @@ line-ending = "lf"
 # until the count reaches zero; then make ci-lint runs it as a gate.
 [tool.mypy]
 python_version = "3.11"
-files = ["src/openskydive"]
+files = ["src/mac_bot"]
 ignore_missing_imports = true
 warn_unused_configs = true
 
 [tool.coverage.run]
-source = ["openskydive"]
+source = ["mac_bot"]
 branch = false
 data_file = ".scratch/coverage/.coverage"
 

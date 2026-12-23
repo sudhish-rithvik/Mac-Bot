@@ -1,0 +1,8 @@
+{
+  "about": "Models that passed the Mac benchmark (item 395). mac models marks them 'tested with Mac'. Add an id only after it passes the benchmark.",
+  "updated": "2026-12-15",
+  "models": {
+    "openrouter": [],
+    "vercel": []
+  }
+}

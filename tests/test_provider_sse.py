@@ -2,9 +2,9 @@ import asyncio
 
 import httpx
 
-from openskydive.providers import _http
-from openskydive.providers.base import Message
-from openskydive.providers.openai_compatible import OpenAICompatibleProvider
+from mac_bot.providers import _http
+from mac_bot.providers.base import Message
+from mac_bot.providers.openai_compatible import OpenAICompatibleProvider
 
 
 def collect(monkeypatch, body: str) -> list[str]:

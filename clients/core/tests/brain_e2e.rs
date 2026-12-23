@@ -2,7 +2,7 @@
 //! (`fake:demo`), over a loopback WebSocket. Fake OS backends: nothing on
 //! this machine is captured or touched.
 //!
-//! Runs when OPENSKYDIVE_PYTHON points at a Python with the brain installed
+//! Runs when MAC_BOT_PYTHON points at a Python with the brain installed
 //! (`make test-clients` sets it); skipped otherwise.
 
 use std::io::{BufRead, BufReader};
@@ -10,11 +10,11 @@ use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
 use std::time::{Duration, Instant};
 
-use openskydive_client_core::fakes;
-use openskydive_client_core::privacy::{AxNode, CaptureScope, TargetBinding};
-use openskydive_client_core::protocol::{BrainEvent, Mode};
-use openskydive_client_core::transport::WsTransport;
-use openskydive_client_core::{Client, ClientConfig};
+use mac_client_core::fakes;
+use mac_client_core::privacy::{AxNode, CaptureScope, TargetBinding};
+use mac_client_core::protocol::{BrainEvent, Mode};
+use mac_client_core::transport::WsTransport;
+use mac_client_core::{Client, ClientConfig};
 
 const APP: TargetBinding = TargetBinding {
     pid: 4242,
@@ -47,8 +47,8 @@ fn repo() -> PathBuf {
 }
 
 fn brain() -> Option<FakeBrain> {
-    let Ok(python) = std::env::var("OPENSKYDIVE_PYTHON") else {
-        eprintln!("skipped: set OPENSKYDIVE_PYTHON to a Python with the brain installed");
+    let Ok(python) = std::env::var("MAC_BOT_PYTHON") else {
+        eprintln!("skipped: set MAC_BOT_PYTHON to a Python with the brain installed");
         return None;
     };
     let root = repo();
@@ -106,9 +106,9 @@ fn dry_run_demo_with_the_real_brain_posts_nothing() {
     let Some(b) = brain() else { return };
     let (backends, h) = fakes::backends(None);
     let t = WsTransport::connect(&b.url, Duration::from_secs(5)).unwrap();
-    let mut c = Client::new(ClientConfig::new("openskydive-test/0.1"), t, backends);
+    let mut c = Client::new(ClientConfig::new("mac_bot-test/0.1"), t, backends);
     let created = c.start(Duration::from_secs(5)).unwrap();
-    assert_eq!(created.brain, "openskydive/0.2");
+    assert_eq!(created.brain, "mac_bot/0.2");
     run_demo(&mut c);
     let lines: Vec<&str> = c.results.iter().map(|r| r.cmd_id.as_str()).collect();
     assert!(c.results.len() >= 4, "{lines:?}");
@@ -138,8 +138,8 @@ fn the_binaries_runner_finishes_the_demo() {
     .iter()
     .map(|s| s.to_string())
     .collect();
-    let a = openskydive_client_core::runner::parse_args(&args).unwrap();
-    let out = openskydive_client_core::runner::run("openskydive-test/0.1", &a, fakes::backends(None).0).unwrap();
+    let a = mac_client_core::runner::parse_args(&args).unwrap();
+    let out = mac_client_core::runner::run("mac_bot-test/0.1", &a, fakes::backends(None).0).unwrap();
     assert!(out[0].starts_with("session s_"), "{out:?}");
     assert!(out.iter().any(|l| l.starts_with("say: ")), "{out:?}");
     assert!(
@@ -163,23 +163,23 @@ fn the_runner_stops_on_escape_twice_from_the_monitor() {
     .iter()
     .map(|s| s.to_string())
     .collect();
-    let a = openskydive_client_core::runner::parse_args(&args).unwrap();
+    let a = mac_client_core::runner::parse_args(&args).unwrap();
     // The user presses Esc twice on the monitor's second poll.
     let mut polls = 0;
-    let esc = |t| openskydive_client_core::safety::UserEvent {
-        kind: openskydive_client_core::safety::UserEventKind::KeyDown { escape: true },
+    let esc = |t| mac_client_core::safety::UserEvent {
+        kind: mac_client_core::safety::UserEventKind::KeyDown { escape: true },
         tag: 0,
         t,
     };
-    let hooks = openskydive_client_core::runner::RunHooks {
-        target: openskydive_client_core::runner::FAKE_TARGET,
+    let hooks = mac_client_core::runner::RunHooks {
+        target: mac_client_core::runner::FAKE_TARGET,
         user_events: Box::new(move || {
             polls += 1;
             if polls == 2 { vec![esc(1.0), esc(1.3)] } else { vec![] }
         }),
     };
     let out =
-        openskydive_client_core::runner::run_with("openskydive-test/0.1", &a, fakes::backends(None).0, hooks).unwrap();
+        mac_client_core::runner::run_with("mac_bot-test/0.1", &a, fakes::backends(None).0, hooks).unwrap();
     assert!(out.iter().any(|l| l == "stopped: Esc pressed twice"), "{out:?}");
     assert!(!out.iter().any(|l| l.contains("timed out")), "{out:?}");
 }
@@ -196,7 +196,7 @@ fn private_background_demo_with_the_real_brain_stays_on_the_target() {
         rect: [600, 300, 80, 30],
         ..Default::default()
     });
-    let mut cfg = ClientConfig::new("openskydive-test/0.1");
+    let mut cfg = ClientConfig::new("mac_bot-test/0.1");
     cfg.mode = Mode::Background;
     cfg.scope = CaptureScope::Private {
         display: 1,

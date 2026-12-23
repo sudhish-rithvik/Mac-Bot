@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Mac
+Comment=Control desktop tasks with Mac
+Exec=AppRun desktop
+Icon=mac_bot
+Terminal=false
+Categories=Utility;

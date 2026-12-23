@@ -9,10 +9,10 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from openskydive import bench_live
-from openskydive.audio import write_wav
-from openskydive.commands import Command, parse_all
-from openskydive.config import Config
+from mac_bot import bench_live
+from mac_bot.audio import write_wav
+from mac_bot.commands import Command, parse_all
+from mac_bot.config import Config
 
 
 class StubProcess:
@@ -29,7 +29,7 @@ class StubProcess:
 
 def make_bench(tmp_path):
     return bench_live.Bench(
-        Config(), openskydive=tmp_path / "openskydive", fixture=tmp_path / "fixture", out_dir=tmp_path
+        Config(), mac_bot=tmp_path / "mac_bot", fixture=tmp_path / "fixture", out_dir=tmp_path
     )
 
 
@@ -122,27 +122,27 @@ def test_calibration_requires_fixture_readback_even_after_zero_exit(monkeypatch,
 
 @pytest.mark.parametrize("override", [False, True])
 def test_bench_picks_bundled_native_client_or_override(monkeypatch, tmp_path, override):
-    from openskydive.cli import build_parser
+    from mac_bot.cli import build_parser
 
     root = tmp_path / "repo"
-    monkeypatch.setattr(bench_live, "__file__", str(root / "src/openskydive/bench_live.py"))
+    monkeypatch.setattr(bench_live, "__file__", str(root / "src/mac_bot/bench_live.py"))
     build = root / "app/build"
     build.mkdir(parents=True)
     (build / "FixtureApp.app").mkdir()
     # Spelled as one path so the public export renames it with the default.
-    expected = tmp_path / "chosen-client" if override else root / "app/build/openskydive-client"
+    expected = tmp_path / "chosen-client" if override else root / "app/build/mac-client"
     expected.touch()
     argv = ["bench", "live", "--wav", "synthetic.wav", "--out-dir", str(tmp_path)]
     if override:
-        argv.extend(["--openskydive", str(expected)])
+        argv.extend(["--mac_bot", str(expected)])
     args = build_parser().parse_args(argv)
     monkeypatch.setattr(bench_live, "read_wav", lambda _path: (b"\x00\x00" * 480, 24000))
 
     class NativeClientSelected(Exception):
         pass
 
-    def bench(_cfg, *, openskydive: Path, fixture, out_dir):
-        assert openskydive == expected
+    def bench(_cfg, *, mac_bot: Path, fixture, out_dir):
+        assert mac_bot == expected
         assert fixture == build / "FixtureApp.app"
         raise NativeClientSelected
 
@@ -212,7 +212,7 @@ def test_bench_result_table_formats_empty_and_multiple_modes():
 
 
 def test_live_bench_reports_missing_build_products(tmp_path):
-    args = SimpleNamespace(openskydive=tmp_path / "missing-client", fixture=tmp_path / "missing-fixture", out_dir=None)
+    args = SimpleNamespace(mac_bot=tmp_path / "missing-client", fixture=tmp_path / "missing-fixture", out_dir=None)
     assert asyncio.run(bench_live.bench_live(args, Config())) == 2
 
 

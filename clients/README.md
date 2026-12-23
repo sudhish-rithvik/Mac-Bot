@@ -1,4 +1,4 @@
-# Open Skydive clients for Windows and Linux
+# Mac clients for Windows and Linux
 
 Rust workspace: `core` (shared, OS-neutral), `windows`, `linux`, and the shared
 `desktop` task window for Windows and Linux. The macOS
@@ -26,13 +26,13 @@ Every test runs on any OS: the OS seams (`core/src/backend.rs`: capture,
 accessibility, input, process identity) have fakes (`core/src/fakes.rs`) that
 never capture the real screen or touch the real pointer or keyboard. The
 end-to-end tests start the brain with the scripted fake model
-(`scripts/fake_brain.py`, loopback only, no key) when `OPENSKYDIVE_PYTHON` points
+(`scripts/fake_brain.py`, loopback only, no key) when `MAC_BOT_PYTHON` points
 at a Python with the brain installed; `make test-clients` sets it.
 
 Try a client against a local brain, with the fakes:
 
 ```
-cargo run --manifest-path clients/Cargo.toml -p openskydive-linux -- --fake --text "show me a dry run"
+cargo run --manifest-path clients/Cargo.toml -p mac-linux -- --fake --text "show me a dry run"
 ```
 
 Modes: dry-run (the default), background, guide (explain, point and draw;
@@ -41,7 +41,7 @@ consent flow, so the headless binaries refuse it).
 
 ## Windows and Linux desktop task window
 
-The shared `desktop` crate builds `openskydive-desktop` with native windows
+The shared `desktop` crate builds `mac-desktop` with native windows
 for Windows and Linux. It provides a task editor, brain connection status,
 Dry run / Background / Guide selection, an app target field, live output and a
 Stop button. The MSI adds it to the Start menu. The AppImage desktop entry
@@ -56,7 +56,7 @@ approval or Drive mode. macOS continues to use its native SwiftUI app.
 ## Linux client
 
 ```
-openskydive-linux [--brain URL] [--text TEXT] [--mode dry-run|background|guide] [--private NAME|pid:N]
+mac-linux [--brain URL] [--text TEXT] [--mode dry-run|background|guide] [--private NAME|pid:N]
 ```
 
 | Part | X11 | Wayland |

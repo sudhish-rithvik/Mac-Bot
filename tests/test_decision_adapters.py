@@ -5,8 +5,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from openskydive.decide.base import Question
-from openskydive.decide import gemini_decisions, nemotron
+from mac_bot.decide.base import Question
+from mac_bot.decide import gemini_decisions, nemotron
 
 
 class FakeResponse:

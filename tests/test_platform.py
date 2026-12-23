@@ -9,14 +9,14 @@ import pytest
 
 from ws_test_server import socket_dir, ws_connection
 
-from openskydive import instant, platforms
-from openskydive.brain.prompt import SYSTEM_PROMPT, GUIDE_PROMPT, system_prompt
-from openskydive.commands import parse_line
-from openskydive.config import Config
-from openskydive.safety.gate import SafetyGate
-from openskydive.server import Hub
-from openskydive.server.dispatch import WireGate
-from openskydive.server.session import PLATFORMS, Session
+from mac_bot import instant, platforms
+from mac_bot.brain.prompt import SYSTEM_PROMPT, GUIDE_PROMPT, system_prompt
+from mac_bot.commands import parse_line
+from mac_bot.config import Config
+from mac_bot.safety.gate import SafetyGate
+from mac_bot.server import Hub
+from mac_bot.server.dispatch import WireGate
+from mac_bot.server.session import PLATFORMS, Session
 from test_server import frame, send, until
 
 
@@ -110,7 +110,7 @@ def test_a_windows_session_plans_ctrl_end_to_end():
         with socket_dir() as tmp:
             async with ws_connection(hub.websocket, tmp + "/ws") as ws:
                 await send(ws, "session.create", mode="dry-run", modes=["dry-run"], platform="windows")
-                await until(ws, "session.created", brain="openskydive/0.2")
+                await until(ws, "session.created", brain="mac_bot/0.2")
                 await ws.send(frame())
                 await send(ws, "media.frame.meta", seq=17, display=1)
                 s = next(iter(hub.sessions))

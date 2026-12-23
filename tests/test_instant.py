@@ -13,12 +13,12 @@ from io import BytesIO
 import pytest
 from PIL import Image
 
-from openskydive import instant
-from openskydive.commands import Command, Rejected, parse_line
-from openskydive.config import Config
-from openskydive.safety.gate import SafetyGate
-from openskydive.server import Hub
-from openskydive.server.session import HEADER
+from mac_bot import instant
+from mac_bot.commands import Command, Rejected, parse_line
+from mac_bot.config import Config
+from mac_bot.safety.gate import SafetyGate
+from mac_bot.server import Hub
+from mac_bot.server.session import HEADER
 from ws_test_server import socket_dir, ws_connection
 
 
@@ -262,7 +262,7 @@ class NoNetwork:
         monkeypatch.setattr(socket.socket, "connect", connect)
         monkeypatch.setattr(socket.socket, "connect_ex", connect_ex)
         monkeypatch.setattr(socket, "getaddrinfo", getaddrinfo)
-        monkeypatch.setattr("openskydive.server.session.get_provider", no_model)
+        monkeypatch.setattr("mac_bot.server.session.get_provider", no_model)
 
 
 @asynccontextmanager
@@ -445,7 +445,7 @@ def test_unmatched_text_still_goes_to_the_model(monkeypatch):
         built.append(args[0])
         return Planner()
 
-    monkeypatch.setattr("openskydive.server.session.get_provider", provider)
+    monkeypatch.setattr("mac_bot.server.session.get_provider", provider)
 
     async def run():
         async with client("dry-run", decider="fake") as (ws, s):

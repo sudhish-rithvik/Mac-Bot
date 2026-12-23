@@ -1,24 +1,24 @@
-# OpenSkydive: one-word entry points. Everything stays inside this folder (.venv, app/build).
+# Mac: one-word entry points. Everything stays inside this folder (.venv, app/build).
 PY := .venv/bin/python
-CLI := $(PY) -m openskydive.cli
+CLI := $(PY) -m mac_bot.cli
 ifeq ($(OS),Windows_NT)
-DESKTOP_CLIENT := openskydive-windows
+DESKTOP_CLIENT := mac-windows
 else
-DESKTOP_CLIENT := openskydive-linux
+DESKTOP_CLIENT := mac-linux
 endif
 
 .PHONY: app app-debug app-stable brain-only open brain doctor demo dmg dmg-check desktop test test-python test-swift clean help
 
 help:
-	@echo "make app         Python brain + OpenSkydive.app in one go (scripts/install.sh)"
+	@echo "make app         Python brain + Mac.app in one go (scripts/install.sh)"
 	@echo "make app-debug   same, with a faster debug build of the app"
 	@echo "make app-stable  same, signed with a local identity so rebuilds keep macOS permissions"
-	@echo "make open        open app/build/OpenSkydive.app"
+	@echo "make open        open app/build/Mac.app"
 	@echo "make doctor      check permissions, keys and models, with fixes in plain words"
 	@echo "make demo        safe dry run in the terminal with the scripted demo model (no key)"
 	@echo "make brain       run the brain on ws://127.0.0.1:8765 (the app starts one by itself)"
 	@echo "make desktop     run the Windows/Linux desktop task window (Cargo required)"
-	@echo "make dmg         dist/OpenSkydive.dmg with the brain inside (scripts/build_dmg.sh)"
+	@echo "make dmg         dist/Mac.dmg with the brain inside (scripts/build_dmg.sh)"
 	@echo "make dmg-check   mount it and prove the app runs its bundled brain (scripts/check_dmg.sh)"
 	@echo "make test        Python tests and Swift tests"
 	@echo "make test-all    brain, macOS, Windows and Linux clients, protocol (clients/MONOREPO.md)"
@@ -35,13 +35,13 @@ app-debug:
 	scripts/install.sh --debug
 
 app-stable:
-	OPENSKYDIVE_LOCAL_SIGN=1 scripts/install.sh
+	MAC_BOT_LOCAL_SIGN=1 scripts/install.sh
 
 brain-only:
 	scripts/install.sh --brain
 
 open:
-	open app/build/OpenSkydive.app
+	open app/build/Mac.app
 
 $(PY):
 	scripts/install.sh --brain
@@ -50,8 +50,8 @@ brain: $(PY)
 	$(CLI) serve
 
 desktop:
-	cargo build --locked --manifest-path clients/Cargo.toml -p $(DESKTOP_CLIENT) -p openskydive-desktop
-	cargo run --locked --manifest-path clients/Cargo.toml -p openskydive-desktop
+	cargo build --locked --manifest-path clients/Cargo.toml -p $(DESKTOP_CLIENT) -p mac-desktop
+	cargo run --locked --manifest-path clients/Cargo.toml -p mac-desktop
 
 doctor: $(PY)
 	$(CLI) doctor
@@ -108,13 +108,13 @@ test-brain: venv
 test-protocol: venv
 	$(PY) -m pytest -p no:cacheprovider tests/test_protocol_spec.py
 	app/scripts/test.sh --filter ProtocolSpecTests
-	cargo test --locked --manifest-path $(CLIENTS) -p openskydive-client-core --test spec
+	cargo test --locked --manifest-path $(CLIENTS) -p mac-client-core --test spec
 
 test-clients: venv
-	OPENSKYDIVE_PYTHON=$(abspath $(PY)) cargo test --locked --manifest-path $(CLIENTS)
+	MAC_BOT_PYTHON=$(abspath $(PY)) cargo test --locked --manifest-path $(CLIENTS)
 
 test-windows:
-	cargo test --locked --manifest-path $(CLIENTS) -p openskydive-windows
+	cargo test --locked --manifest-path $(CLIENTS) -p mac-windows
 
 # The toolchain's own cargo and rustc, so a Homebrew Rust earlier on PATH is not used.
 check-windows:
@@ -123,19 +123,19 @@ check-windows:
 		--workspace --all-targets --target $(WINDOWS_TARGET)
 
 test-linux:
-	cargo test --locked --manifest-path $(CLIENTS) -p openskydive-linux
+	cargo test --locked --manifest-path $(CLIENTS) -p mac-linux
 
 check-linux:
 	$(RUSTUP) toolchain install $(RUST_TOOLCHAIN) --profile minimal --target $(LINUX_TARGET) --no-self-update
 	RUSTC="$$($(RUSTUP) which rustc --toolchain $(RUST_TOOLCHAIN))" CARGO_TARGET_DIR=clients/target/linux-check \
 		"$$($(RUSTUP) which cargo --toolchain $(RUST_TOOLCHAIN))" check --locked --manifest-path $(CLIENTS) \
-		-p openskydive-linux -p openskydive-client-core --target $(LINUX_TARGET) --tests
+		-p mac-linux -p mac-client-core --target $(LINUX_TARGET) --tests
 
 # Linux only: Xvfb, at-spi2-core and the GTK fixture (clients/linux/scripts/e2e.sh).
 e2e-linux: venv
-	OPENSKYDIVE_PYTHON=$(abspath $(PY)) clients/linux/scripts/e2e.sh
+	MAC_BOT_PYTHON=$(abspath $(PY)) clients/linux/scripts/e2e.sh
 
-# Linux x86_64 only: builds .scratch/appimage/OpenSkydive-x86_64.AppImage. Never publishes.
+# Linux x86_64 only: builds .scratch/appimage/Mac-x86_64.AppImage. Never publishes.
 appimage-linux:
 	clients/linux/packaging/build-appimage.sh
 
@@ -215,7 +215,7 @@ ci-rust: venv
 	@if ! rustup target list --toolchain $(RUST_TOOLCHAIN) --installed | grep -qx $(WINDOWS_TARGET); then \
 		echo "missing: rustup target add $(WINDOWS_TARGET) --toolchain $(RUST_TOOLCHAIN)"; exit 1; fi
 	$(CARGO) clippy --locked --manifest-path $(CLIENTS) --workspace --all-targets --target $(WINDOWS_TARGET) -- -D warnings
-	OPENSKYDIVE_PYTHON=$(abspath $(PY)) $(CARGO) test --locked --manifest-path $(CLIENTS)
+	MAC_BOT_PYTHON=$(abspath $(PY)) $(CARGO) test --locked --manifest-path $(CLIENTS)
 
 ci-swift:
 	@if [ "$$(uname -s)" = Darwin ]; then \

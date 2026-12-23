@@ -10,11 +10,11 @@ import json
 import httpx
 import pytest
 
-from openskydive.config import Config
-from openskydive.providers import _http, get_provider
-from openskydive.providers.base import Message, ProviderError
-from openskydive.redact import MARK, redact
-from openskydive.types import Frame
+from mac_bot.config import Config
+from mac_bot.providers import _http, get_provider
+from mac_bot.providers.base import Message, ProviderError
+from mac_bot.redact import MARK, redact
+from mac_bot.types import Frame
 
 OR_KEY = "sk-or-v1-" + "0a" * 16  # synthetic keys, built at runtime
 ODD_KEY = "zz9plural-z-alpha-synthetic-777"  # no known shape: only caught as a configured value

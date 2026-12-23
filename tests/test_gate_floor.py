@@ -21,11 +21,11 @@ decider returning the same low scores. No real model is called.
 import asyncio
 import json
 
-from openskydive.commands import parse_line
-from openskydive.decide.fake import FakeDecider
-from openskydive.elements import parse_table
-from openskydive.providers.fake import FakeProvider
-from openskydive.safety.gate import SafetyGate
+from mac_bot.commands import parse_line
+from mac_bot.decide.fake import FakeDecider
+from mac_bot.elements import parse_table
+from mac_bot.providers.fake import FakeProvider
+from mac_bot.safety.gate import SafetyGate
 
 from test_brain import make
 from test_elements import client, payload
@@ -69,9 +69,9 @@ async def replay(monkeypatch, elements, script, task, risk):
     """Run `task` with the fake planner writing `script`; every risk question
     scores `risk`. Returns (lines the client ran, confirm requests), refusing
     every confirmation."""
-    monkeypatch.setenv("OPENSKYDIVE_FAKE_ANSWERS", f'{{"risk": {score(risk)}, "step_done": 1.0}}')
+    monkeypatch.setenv("MAC_BOT_FAKE_ANSWERS", f'{{"risk": {score(risk)}, "step_done": 1.0}}')
     planner = FakeProvider(script=[script])
-    monkeypatch.setattr("openskydive.server.session.get_provider", lambda *_: planner)
+    monkeypatch.setattr("mac_bot.server.session.get_provider", lambda *_: planner)
     ran, asked = [], []
     async with client(decider="fake") as (ws, s):
         await send(ws, "ax.elements", **payload(*elements))

@@ -1,12 +1,12 @@
 #!/bin/sh
-# Build OpenSkydive.app and FixtureApp.app into app/build/.
+# Build Mac.app and FixtureApp.app into app/build/.
 #
 #   scripts/bundle.sh                  release build, ad-hoc signature
-#   OPENSKYDIVE_CONFIG=debug scripts/bundle.sh debug build (faster, smaller disk use)
-#   OPENSKYDIVE_SIGN_ID="Developer ID Application: Name (TEAMID)" scripts/bundle.sh
+#   MAC_BOT_CONFIG=debug scripts/bundle.sh debug build (faster, smaller disk use)
+#   MAC_BOT_SIGN_ID="Developer ID Application: Name (TEAMID)" scripts/bundle.sh
 #                                      Developer ID signature with hardened runtime
 #                                      and a secure timestamp (ready to notarize)
-#   OPENSKYDIVE_LOCAL_SIGN=1 scripts/bundle.sh
+#   MAC_BOT_LOCAL_SIGN=1 scripts/bundle.sh
 #                                      stable self-signed identity from
 #                                      local-identity.sh, so macOS keeps the app's
 #                                      privacy permissions across rebuilds (this Mac only)
@@ -16,8 +16,8 @@
 set -eu
 cd "$(dirname "$0")/.."
 
-CONFIG="${OPENSKYDIVE_CONFIG:-release}"
-SIGN_ID="${OPENSKYDIVE_SIGN_ID:-}"
+CONFIG="${MAC_BOT_CONFIG:-release}"
+SIGN_ID="${MAC_BOT_SIGN_ID:-}"
 OUT="build"
 # A secure timestamp needs a certificate Apple's timestamp server accepts; a local one has none.
 TIMESTAMP="--timestamp"
@@ -33,13 +33,13 @@ set_keychains() {
   done
   security list-keychains -d user -s "$@"
 }
-if [ -z "$SIGN_ID" ] && [ "${OPENSKYDIVE_LOCAL_SIGN:-0}" = 1 ]; then
+if [ -z "$SIGN_ID" ] && [ "${MAC_BOT_LOCAL_SIGN:-0}" = 1 ]; then
   # Read before local-identity.sh: creating its keychain adds it to the list.
   OLD_KCS="$(keychains)"
   trap 'printf "%s\n" "$OLD_KCS" | set_keychains' EXIT
   SIGN_ID="$(scripts/local-identity.sh)"
   TIMESTAMP="--timestamp=none"
-  SIGN_KC="$HOME/Library/Keychains/openskydive-signing.keychain-db"
+  SIGN_KC="$HOME/Library/Keychains/mac_bot-signing.keychain-db"
   # codesign only finds identities on the user's keychain search list, so add
   # the signing keychain while this script runs; the trap puts the list back.
   printf '%s\n%s\n' "$OLD_KCS" "$SIGN_KC" | set_keychains
@@ -49,10 +49,10 @@ sign() {
   if [ -n "$SIGN_KC" ]; then codesign --keychain "$SIGN_KC" "$@"; else codesign "$@"; fi
 }
 
-echo "==> swift build -c $CONFIG (OpenSkydiveApp, FixtureApp, openskydive-client)"
-swift build -c "$CONFIG" --product OpenSkydiveApp
+echo "==> swift build -c $CONFIG (MacApp, FixtureApp, mac-client)"
+swift build -c "$CONFIG" --product MacApp
 swift build -c "$CONFIG" --product FixtureApp
-swift build -c "$CONFIG" --product openskydive-client
+swift build -c "$CONFIG" --product mac-client
 BIN="$(swift build -c "$CONFIG" --show-bin-path)"
 
 make_app() {
@@ -76,19 +76,19 @@ make_app() {
 }
 
 mkdir -p "$OUT"
-make_app "OpenSkydive" OpenSkydiveApp Resources/OpenSkydive-Info.plist Resources/OpenSkydive.entitlements Resources/AppIcon.icns
+make_app "Mac" MacApp Resources/Mac-Info.plist Resources/Mac.entitlements Resources/AppIcon.icns
 make_app "FixtureApp" FixtureApp Resources/FixtureApp-Info.plist Resources/FixtureApp.entitlements
 # Headless client next to the apps, same signature.
-cp "$BIN/openskydive-client" "$OUT/openskydive-client"
+cp "$BIN/mac-client" "$OUT/mac-client"
 if [ -n "$SIGN_ID" ]; then
-  sign --force --options runtime "$TIMESTAMP" --sign "$SIGN_ID" "$OUT/openskydive-client"
+  sign --force --options runtime "$TIMESTAMP" --sign "$SIGN_ID" "$OUT/mac-client"
 else
-  codesign --force --options runtime --sign - "$OUT/openskydive-client"
+  codesign --force --options runtime --sign - "$OUT/mac-client"
 fi
 
-plutil -lint "$OUT/OpenSkydive.app/Contents/Info.plist" "$OUT/FixtureApp.app/Contents/Info.plist" >/dev/null
-echo "==> done: $OUT/OpenSkydive.app $OUT/FixtureApp.app $OUT/openskydive-client"
+plutil -lint "$OUT/Mac.app/Contents/Info.plist" "$OUT/FixtureApp.app/Contents/Info.plist" >/dev/null
+echo "==> done: $OUT/Mac.app $OUT/FixtureApp.app $OUT/mac-client"
 if [ -z "$SIGN_ID" ]; then
-  echo "    ad-hoc signed; set OPENSKYDIVE_SIGN_ID to sign with a Developer ID (then notarize with xcrun notarytool)"
-  echo "    rebuilding drops macOS permissions; OPENSKYDIVE_LOCAL_SIGN=1 (make app-stable) keeps them"
+  echo "    ad-hoc signed; set MAC_BOT_SIGN_ID to sign with a Developer ID (then notarize with xcrun notarytool)"
+  echo "    rebuilding drops macOS permissions; MAC_BOT_LOCAL_SIGN=1 (make app-stable) keeps them"
 fi

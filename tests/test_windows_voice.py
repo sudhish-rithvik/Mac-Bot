@@ -6,10 +6,10 @@ from unittest.mock import AsyncMock, Mock
 
 import pytest
 
-from openskydive.act import windows
-from openskydive.audio import windows_voice as voice
-from openskydive.audio.fast_english import FastEnglish
-from openskydive.audio.voice import UnclearSpeech, stt_failure_reason
+from mac_bot.act import windows
+from mac_bot.audio import windows_voice as voice
+from mac_bot.audio.fast_english import FastEnglish
+from mac_bot.audio.voice import UnclearSpeech, stt_failure_reason
 
 
 def test_fragments():

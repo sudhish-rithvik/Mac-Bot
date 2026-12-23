@@ -55,7 +55,7 @@ trap cleanup EXIT INT TERM
 status_file="$tmp_dir/fixture.json"
 GDK_BACKEND=wayland GTK_A11Y=atspi NO_AT_BRIDGE=0 \
     python3 clients/linux/fixtures/gtk_fixture.py "$status_file" \
-    --name openskydive-wayland-fixture >"$tmp_dir/fixture.log" 2>&1 &
+    --name mac_bot-wayland-fixture >"$tmp_dir/fixture.log" 2>&1 &
 fixture_pid=$!
 
 for _ in $(seq 1 100); do
@@ -79,16 +79,16 @@ echo "The tests open real GNOME portal dialogs. Approve the full-screen source, 
 echo "When prompted, confirm the displayed global stop shortcut; after Private-mode checks, press it once."
 echo "For the Drive check, approve keyboard/pointer access and focus the fixture Name field when prompted."
 echo "The tests check portal capture, window ownership, AT-SPI privacy, Background and Drive actions, and stop delivery."
-export OPENSKYDIVE_WAYLAND_E2E=1
-export OPENSKYDIVE_WAYLAND_FIXTURE_STATUS="$status_file"
+export MAC_BOT_WAYLAND_E2E=1
+export MAC_BOT_WAYLAND_FIXTURE_STATUS="$status_file"
 cargo test --locked --manifest-path clients/Cargo.toml \
-    -p openskydive-linux --features pipewire --test wayland_e2e \
+    -p mac-linux --features pipewire --test wayland_e2e \
     gnome_wayland_full_screen_portal_returns_a_jpeg -- --exact --nocapture
 cargo test --locked --manifest-path clients/Cargo.toml \
-    -p openskydive-linux --features pipewire --test wayland_e2e \
+    -p mac-linux --features pipewire --test wayland_e2e \
     gnome_wayland_private_window_background_action_and_stop_shortcut_work -- --exact --nocapture
 cargo test --locked --manifest-path clients/Cargo.toml \
-    -p openskydive-linux --features pipewire --test wayland_e2e \
+    -p mac-linux --features pipewire --test wayland_e2e \
     gnome_wayland_remote_desktop_types_only_after_portal_consent -- --exact --nocapture
 
 echo "Wayland runtime smoke passed. Complete the manual checklist in clients/README.md for multi-monitor and AppImage coverage."

@@ -7,7 +7,7 @@
 	<key>CFBundleExecutable</key>
 	<string>FixtureApp</string>
 	<key>CFBundleIdentifier</key>
-	<string>ai.openskydive.fixture</string>
+	<string>ai.creativalabs.mac.fixture</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>

@@ -1,6 +1,6 @@
 [package]
-name = "openskydive-windows"
-description = "OpenSkydive client for Windows"
+name = "mac-windows"
+description = "Mac client for Windows"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -8,17 +8,17 @@ license.workspace = true
 publish.workspace = true
 
 [[bin]]
-name = "openskydive-windows"
+name = "mac-windows"
 path = "src/main.rs"
 
 # Win32 test target for the end-to-end test on windows-latest: a window with
 # a text field, a password field and a button. On other OSes it only says so.
 [[bin]]
-name = "openskydive-fixture"
+name = "mac_bot-fixture"
 path = "src/bin/fixture.rs"
 
 [dependencies]
-openskydive-client-core.workspace = true
+mac-client-core.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 

@@ -1,0 +1,32 @@
+name: Mac checks
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  python:
+    runs-on: macos-14
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Install Python
+        run: brew install python@3.13
+      - name: Install pinned dependencies
+        run: |
+          "$(brew --prefix python@3.13)/bin/python3.13" -m venv .venv
+          .venv/bin/python -m pip install -e '.[dev]'
+      - name: Check repository policy
+        run: |
+          .venv/bin/python scripts/ci/gate.py pins
+          .venv/bin/python scripts/ci/gate.py workflows
+          .venv/bin/python scripts/ci/gate.py leaks
+      - name: Test Python
+        run: .venv/bin/python -m pytest -p no:cacheprovider
+  swift:
+    runs-on: macos-14
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Build app and test core
+        run: app/scripts/test.sh --filter MacCoreTests

@@ -7,7 +7,7 @@
 # Ubuntu packages:
 #   sudo apt-get install -y xvfb at-spi2-core dbus dbus-x11 python3-gi gir1.2-gtk-3.0
 #
-# Set OPENSKYDIVE_PYTHON to a Python with the brain installed to also run the
+# Set MAC_BOT_PYTHON to a Python with the brain installed to also run the
 # whole client against the brain with the scripted fake model.
 set -euo pipefail
 
@@ -23,9 +23,9 @@ if [ "$(uname -s)" != "Linux" ]; then
 fi
 
 # Re-run inside a private D-Bus session so nothing reaches the user's bus.
-if [ -z "${OPENSKYDIVE_E2E_INNER:-}" ]; then
+if [ -z "${MAC_BOT_E2E_INNER:-}" ]; then
   mkdir -p "$SCRATCH"
-  exec env OPENSKYDIVE_E2E_INNER=1 dbus-run-session -- "$0" "$@"
+  exec env MAC_BOT_E2E_INNER=1 dbus-run-session -- "$0" "$@"
 fi
 
 PIDS=()
@@ -71,11 +71,11 @@ start_fixture() { # status name color x y
   exit 1
 }
 
-start_fixture "$SCRATCH/target.json" openskydive-fixture '#2050c0' 100 100
-start_fixture "$SCRATCH/other.json" openskydive-other '#e02020' 300 200
+start_fixture "$SCRATCH/target.json" mac_bot-fixture '#2050c0' 100 100
+start_fixture "$SCRATCH/other.json" mac_bot-other '#e02020' 300 200
 sleep 0.5
 
-export OPENSKYDIVE_LINUX_E2E=1
-export OPENSKYDIVE_FIXTURE_STATUS="$SCRATCH/target.json"
-export OPENSKYDIVE_OTHER_STATUS="$SCRATCH/other.json"
-cargo test --locked --manifest-path "$ROOT/clients/Cargo.toml" -p openskydive-linux --test xvfb_e2e -- --nocapture
+export MAC_BOT_LINUX_E2E=1
+export MAC_BOT_FIXTURE_STATUS="$SCRATCH/target.json"
+export MAC_BOT_OTHER_STATUS="$SCRATCH/other.json"
+cargo test --locked --manifest-path "$ROOT/clients/Cargo.toml" -p mac-linux --test xvfb_e2e -- --nocapture

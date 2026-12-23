@@ -11,8 +11,8 @@ import asyncio
 
 import pytest
 
-from openskydive.decide.base import Question
-from openskydive.decide.structured import StructuredDecider, answers
+from mac_bot.decide.base import Question
+from mac_bot.decide.structured import StructuredDecider, answers
 
 Q = Question("done", "predicate", "Is it done?")
 

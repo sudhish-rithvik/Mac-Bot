@@ -1,22 +1,22 @@
 #!/bin/sh
-# Prove a OpenSkydive.dmg works on this Mac without any outside Python:
+# Prove a Mac.dmg works on this Mac without any outside Python:
 # mount it read-only, run the app's own self-test from the mounted volume with
 # a PATH that has no Homebrew, pyenv, uv or system Python, and check that the
 # app started its bundled brain, picked the Demo model and finished a dry run.
 #
-#   scripts/check_dmg.sh [path/to/OpenSkydive.dmg]      default: dist/OpenSkydive.dmg
+#   scripts/check_dmg.sh [path/to/Mac.dmg]      default: dist/Mac.dmg
 #
 # Uses only tools every Mac has (hdiutil, codesign, plutil, grep). Writes the
 # self-test output (result.json, brain.log, three onboarding PNGs) to
-# build/dmg/check/ (OPENSKYDIVE_CHECK_OUT to move it). Nothing is clicked or
+# build/dmg/check/ (MAC_BOT_CHECK_OUT to move it). Nothing is clicked or
 # typed, no permission is asked, no key is read, the user's settings and
-# history are untouched (see app/Sources/OpenSkydiveApp/SelfTest.swift).
+# history are untouched (see app/Sources/MacApp/SelfTest.swift).
 set -eu
 # Resolved (pwd -P), as dmg_brain.py resolves the paths it builds from, so a
 # checkout reached through a symlink is still found by the leak check below.
 ROOT="$(cd "$(dirname "$0")/.." && pwd -P)"
-DMG="${1:-$ROOT/dist/OpenSkydive.dmg}"
-OUT="${OPENSKYDIVE_CHECK_OUT:-$ROOT/build/dmg/check}"
+DMG="${1:-$ROOT/dist/Mac.dmg}"
+OUT="${MAC_BOT_CHECK_OUT:-$ROOT/build/dmg/check}"
 MNT="$ROOT/build/dmg/mnt"
 CLEAN_PATH=/bin:/sbin
 
@@ -28,7 +28,7 @@ mkdir -p "$OUT" "$MNT"
 echo "== mount $DMG (read-only)"
 hdiutil attach -quiet -nobrowse -readonly -noautoopen -mountpoint "$MNT" "$DMG"
 trap 'hdiutil detach -quiet "$MNT" 2>/dev/null || hdiutil detach -quiet -force "$MNT" 2>/dev/null || true' EXIT INT TERM
-APP="$MNT/OpenSkydive.app"
+APP="$MNT/Mac.app"
 PY="$APP/Contents/Resources/brain/python/bin/python3"
 [ -x "$PY" ] || fail "no bundled brain at $PY"
 codesign --verify --strict --deep "$APP" || fail "the app's signature does not verify"
@@ -45,7 +45,7 @@ echo "== no build paths inside the app (the build root and the home folder)"
 HOME_P="$(cd "$HOME" && pwd -P)"
 # Ours only: upstream wheels built on CI embed their own runner home paths,
 # which is also this runner'"'"'s home), so third-party site-packages are not scanned.
-LEAKS="$(find "$APP" -type f \( ! -path '*/site-packages/*' -o -path '*/site-packages/openskydive/*' -o -path '*/site-packages/openskydive-*/*' \) -print0 \
+LEAKS="$(find "$APP" -type f \( ! -path '*/site-packages/*' -o -path '*/site-packages/mac_bot/*' -o -path '*/site-packages/mac_bot-*/*' \) -print0 \
   | xargs -0 grep -l -a -F -e "$ROOT" -e "$HOME" -e "$HOME_P" 2>/dev/null | head -5 || true)"
 [ -z "$LEAKS" ] || fail "build paths inside the app (strip or rebuild): $LEAKS"
 echo "   none"
@@ -56,10 +56,10 @@ if env -i PATH="$CLEAN_PATH" /bin/sh -c 'command -v python3 || command -v python
 fi
 echo "   none"
 
-echo "== OpenSkydive --self-test (onboarding > Demo model > disclosure > dry run)"
+echo "== Mac --self-test (onboarding > Demo model > disclosure > dry run)"
 START=$(date +%s)
 env -i HOME="$HOME" USER="${USER:-}" LOGNAME="${LOGNAME:-}" PATH="$CLEAN_PATH" \
-  "$APP/Contents/MacOS/OpenSkydive" --self-test "$OUT" >"$OUT/self-test.out" 2>"$OUT/self-test.err" || true
+  "$APP/Contents/MacOS/Mac" --self-test "$OUT" >"$OUT/self-test.out" 2>"$OUT/self-test.err" || true
 END=$(date +%s)
 [ -f "$OUT/result.json" ] || { cat "$OUT/self-test.err" >&2; fail "the self-test wrote no result"; }
 
@@ -93,7 +93,7 @@ LOGGED="${LOGGED%% (Python *}"
 [ "$GATE" = "true" ] || fail "something connected before the disclosure was accepted"
 [ "$BUNDLED" = "true" ] && [ "$(resolve "$EXE")" = "$PY_R" ] || fail "the app did not start its bundled brain"
 case "$LINE" in
-  "brain python: "*" (Python "*", bundled in OpenSkydive.app)") ;;
+  "brain python: "*" (Python "*", bundled in Mac.app)") ;;
   *) fail "the brain's startup log does not name the bundled interpreter" ;;
 esac
 [ "$(resolve "$LOGGED")" = "$PY_R" ] || fail "the brain's startup log names another interpreter: $LOGGED"

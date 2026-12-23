@@ -2163,7 +2163,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50"
 
 [[package]]
-name = "openskydive-client-core"
+name = "mac-client-core"
 version = "0.1.5"
 dependencies = [
  "serde",
@@ -2172,18 +2172,18 @@ dependencies = [
 ]
 
 [[package]]
-name = "openskydive-desktop"
+name = "mac-desktop"
 version = "0.1.5"
 dependencies = [
  "eframe",
 ]
 
 [[package]]
-name = "openskydive-linux"
+name = "mac-linux"
 version = "0.1.5"
 dependencies = [
  "jpeg-encoder",
- "openskydive-client-core",
+ "mac-client-core",
  "pipewire",
  "serde",
  "serde_json",
@@ -2192,10 +2192,10 @@ dependencies = [
 ]
 
 [[package]]
-name = "openskydive-windows"
+name = "mac-windows"
 version = "0.1.5"
 dependencies = [
- "openskydive-client-core",
+ "mac-client-core",
  "serde",
  "serde_json",
  "windows 0.62.2",

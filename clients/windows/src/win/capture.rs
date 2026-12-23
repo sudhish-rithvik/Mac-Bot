@@ -11,9 +11,9 @@
 use std::collections::HashMap;
 use std::time::{Duration, Instant};
 
-use openskydive_client_core::backend::{Capture, Frame};
-use openskydive_client_core::privacy::{CapturePlan, TargetBinding, WindowInfo};
-use openskydive_client_core::protocol::DisplayInfo;
+use mac_client_core::backend::{Capture, Frame};
+use mac_client_core::privacy::{CapturePlan, TargetBinding, WindowInfo};
+use mac_client_core::protocol::DisplayInfo;
 use windows::Graphics::Capture::{Direct3D11CaptureFramePool, GraphicsCaptureItem, GraphicsCaptureSession};
 use windows::Graphics::DirectX::Direct3D11::IDirect3DDevice;
 use windows::Graphics::DirectX::DirectXPixelFormat;

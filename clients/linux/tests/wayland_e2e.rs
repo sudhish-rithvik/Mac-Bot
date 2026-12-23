@@ -8,17 +8,17 @@ use std::path::PathBuf;
 use std::thread;
 use std::time::{Duration, Instant};
 
-use openskydive_client_core::backend::{Accessibility, AxAction, Capture, Input};
-use openskydive_client_core::plan::PlannedEvent;
-use openskydive_client_core::privacy::{CaptureScope, element_table, plan_capture};
-use openskydive_client_core::protocol::Mode;
-use openskydive_linux::real_backends;
+use mac_client_core::backend::{Accessibility, AxAction, Capture, Input};
+use mac_client_core::plan::PlannedEvent;
+use mac_client_core::privacy::{CaptureScope, element_table, plan_capture};
+use mac_client_core::protocol::Mode;
+use mac_linux::real_backends;
 use serde_json::Value;
 
-const FIXTURE: &str = "openskydive-wayland-fixture";
+const FIXTURE: &str = "mac_bot-wayland-fixture";
 
 fn enabled() -> bool {
-    if std::env::var("OPENSKYDIVE_WAYLAND_E2E").as_deref() == Ok("1") {
+    if std::env::var("MAC_BOT_WAYLAND_E2E").as_deref() == Ok("1") {
         return true;
     }
     eprintln!("skipped: run clients/linux/scripts/wayland-smoke.sh in a GNOME Wayland session");
@@ -43,9 +43,9 @@ fn require_gnome_wayland() {
 }
 
 fn fixture_status() -> Value {
-    let path = std::env::var_os("OPENSKYDIVE_WAYLAND_FIXTURE_STATUS")
+    let path = std::env::var_os("MAC_BOT_WAYLAND_FIXTURE_STATUS")
         .map(PathBuf::from)
-        .expect("OPENSKYDIVE_WAYLAND_FIXTURE_STATUS is not set");
+        .expect("MAC_BOT_WAYLAND_FIXTURE_STATUS is not set");
     let deadline = Instant::now() + Duration::from_secs(10);
     while Instant::now() < deadline {
         if let Ok(text) = std::fs::read_to_string(&path)
@@ -58,7 +58,7 @@ fn fixture_status() -> Value {
     panic!("the GTK fixture did not write its ready file: {}", path.display());
 }
 
-fn wait_display_bounds(real: &mut openskydive_linux::Real) -> [f64; 4] {
+fn wait_display_bounds(real: &mut mac_linux::Real) -> [f64; 4] {
     let deadline = Instant::now() + Duration::from_secs(10);
     loop {
         if let Some(bounds) = real.backends.capture.display_bounds(1) {
@@ -70,10 +70,10 @@ fn wait_display_bounds(real: &mut openskydive_linux::Real) -> [f64; 4] {
 }
 
 fn private_plan(
-    real: &mut openskydive_linux::Real,
+    real: &mut mac_linux::Real,
 ) -> (
-    openskydive_client_core::privacy::CapturePlan,
-    openskydive_client_core::privacy::TargetBinding,
+    mac_client_core::privacy::CapturePlan,
+    mac_client_core::privacy::TargetBinding,
 ) {
     let target = real.target.expect("Private mode resolved the GTK fixture process");
     let bounds = wait_display_bounds(real);
@@ -113,9 +113,9 @@ fn gnome_wayland_private_window_background_action_and_stop_shortcut_work() {
         return;
     }
     require_gnome_wayland();
-    let status_path = std::env::var_os("OPENSKYDIVE_WAYLAND_FIXTURE_STATUS")
+    let status_path = std::env::var_os("MAC_BOT_WAYLAND_FIXTURE_STATUS")
         .map(PathBuf::from)
-        .expect("OPENSKYDIVE_WAYLAND_FIXTURE_STATUS is not set");
+        .expect("MAC_BOT_WAYLAND_FIXTURE_STATUS is not set");
     let initial = fixture_status();
     let expected_pid = initial["pid"].as_u64().expect("fixture pid");
 

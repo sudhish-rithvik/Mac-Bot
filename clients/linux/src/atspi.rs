@@ -13,7 +13,7 @@
 
 use std::collections::HashMap;
 
-use openskydive_client_core::privacy::{AxNode, ProcessProbe, TargetBinding};
+use mac_client_core::privacy::{AxNode, ProcessProbe, TargetBinding};
 
 /// AT-SPI role name (Accessible.GetRoleName) to a normalized role. The second
 /// value is true for protected text, which is never listed.
@@ -332,7 +332,7 @@ pub fn find<'a>(
 #[cfg(test)]
 pub mod tests {
     use super::*;
-    use openskydive_client_core::privacy::element_table;
+    use mac_client_core::privacy::element_table;
     use std::collections::HashMap;
 
     #[test]
@@ -444,7 +444,7 @@ pub mod tests {
                 obj(":1.5", "/w"),
                 "frame",
                 23,
-                "OpenSkydive Fixture",
+                "Mac Fixture",
                 [100, 100, 400, 300],
                 vec![
                     obj(":1.5", "/name"),
@@ -617,7 +617,7 @@ pub mod tests {
             !bus.info_reads.contains(&obj(":1.5", "/secret")),
             "hidden subtrees are skipped"
         );
-        let (table, _) = openskydive_client_core::privacy::element_table(&roots, target, [800, 600]);
+        let (table, _) = mac_client_core::privacy::element_table(&roots, target, [800, 600]);
         let rows: Vec<_> = table
             .iter()
             .map(|e| {

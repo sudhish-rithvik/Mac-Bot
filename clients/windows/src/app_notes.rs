@@ -39,7 +39,7 @@ fn path() -> Result<PathBuf, String> {
         .map(PathBuf::from)
         .or_else(|| std::env::var_os("USERPROFILE").map(|p| PathBuf::from(p).join("AppData/Roaming")))
         .ok_or("cannot locate your Windows app-data folder")?;
-    Ok(root.join("OpenSkydive").join("app-notes.json"))
+    Ok(root.join("Mac").join("app-notes.json"))
 }
 
 fn load() -> Result<Store, String> {
@@ -111,7 +111,7 @@ pub fn for_app(app: &str) -> Result<Option<String>, String> {
         .map(|n| n.text))
 }
 
-/// `openskydive-windows notes list|set <app> <text>|remove <app>`.
+/// `mac-windows notes list|set <app> <text>|remove <app>`.
 pub fn command(args: &[String]) -> Result<(), String> {
     match args {
         [action] if action == "list" => {
@@ -148,6 +148,6 @@ pub fn command(args: &[String]) -> Result<(), String> {
             println!("Removed the note for {name}, if one was saved.");
             Ok(())
         }
-        _ => Err("usage: openskydive-windows notes list | notes set <app> <text> | notes remove <app>".into()),
+        _ => Err("usage: mac-windows notes list | notes set <app> <text> | notes remove <app>".into()),
     }
 }
