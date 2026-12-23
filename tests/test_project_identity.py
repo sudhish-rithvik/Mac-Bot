@@ -30,4 +30,4 @@ def test_default_updates_do_not_contact_upstream_or_trust_its_key(monkeypatch):
     monkeypatch.setattr(update, "fetch", unexpected_fetch)
     result = update.check("0.1.5", "macos-arm64")
     assert result["status"] == "no_key"
-    assert result["releases_url"] == "https://github.com/creativalabsai-products/Mac-Bot/releases"
+    assert result["releases_url"] == "https://github.com/sudhish-rithvik/Mac-Bot/releases"

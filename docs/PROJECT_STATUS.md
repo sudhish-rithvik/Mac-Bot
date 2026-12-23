@@ -19,7 +19,7 @@ Mac Bot is a fork of Open Skydive. This pass establishes the fork’s identity a
 - macOS bundle and Keychain service: `ai.creativalabs.mac.app`. Support files live in `~/Library/Application Support/Mac`; cross-platform agent state lives in `~/.mac_bot` and configuration in `~/.config/mac_bot`.
 - Rust crates and binaries use the `mac-` prefix. Windows installer upgrade/component identifiers are separate from upstream.
 - Source imports, protocol references, fixtures, tests, build scripts, and installation instructions follow the new identity.
-- Release URLs point at `creativalabsai-products/Mac-Bot`. Shipped update keys are empty until this fork establishes its own signing setup. Release checks make no network request without a trusted key.
+- Release URLs point at `sudhish-rithvik/Mac-Bot`. Shipped update keys are empty until this fork establishes its own signing setup. Release checks make no network request without a trusted key.
 - CI runs Python tests and Swift core tests; the latter also compiles the native targets. Full interactive client checks remain available through `make test-swift`.
 - Original MIT copyright notices remain in `LICENSE`. Existing icons and illustrations are retained; no new visual identity is claimed.
 

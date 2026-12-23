@@ -9,7 +9,7 @@ This first stage establishes Mac Bot’s project identity while retaining the ex
 macOS 14 or later, Apple silicon, Command Line Tools, and Python 3.11+ (or `uv`):
 
 ```bash
-git clone https://github.com/creativalabsai-products/Mac-Bot.git
+git clone https://github.com/sudhish-rithvik/Mac-Bot.git
 cd Mac-Bot
 make app
 open app/build/Mac.app

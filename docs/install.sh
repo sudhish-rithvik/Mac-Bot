@@ -1,10 +1,10 @@
 #!/bin/sh
 # Install Mac, the open-source voice and screen agent, in one line:
 #
-#   curl -fsSL https://raw.githubusercontent.com/creativalabsai-products/Mac-Bot/main/docs/install.sh | sh
+#   curl -fsSL https://raw.githubusercontent.com/sudhish-rithvik/Mac-Bot/main/docs/install.sh | sh
 #
 # macOS 14+: downloads Mac-macOS.dmg from the latest release of
-# https://github.com/creativalabsai-products/Mac-Bot, checks it against SHA256SUMS from the same release, copies
+# https://github.com/sudhish-rithvik/Mac-Bot, checks it against SHA256SUMS from the same release, copies
 # Mac.app to /Applications (or ~/Applications when /Applications is not
 # writable), clears the download quarantine flag on that app only, and opens it.
 # Linux: puts the AppImage in ~/.local/bin/mac_bot after the same check.
@@ -20,7 +20,7 @@
 #   MAC_BOT_OS, MAC_BOT_ARCH   override uname (tests)
 set -eu
 
-REPO='creativalabsai-products/Mac-Bot'
+REPO='sudhish-rithvik/Mac-Bot'
 DMG_NAME=Mac-macOS.dmg
 APPIMAGE_NAME=Mac-linux-x86_64.AppImage
 MSI_NAME=Mac-windows-x64.msi
