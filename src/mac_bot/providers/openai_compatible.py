@@ -85,6 +85,8 @@ class OpenAICompatibleProvider:
         if not self.base_url:
             raise ProviderError(f"no base URL for {self.vendor}")
         self.timing = StreamTiming()
+        received_text = False
+        finish_reason = None
         async for ev in sse_json(
             f"{self.base_url}/chat/completions",
             headers=self.headers(),
@@ -97,8 +99,10 @@ class OpenAICompatibleProvider:
                 msg = err.get("message", "") if isinstance(err, dict) else str(err)
                 raise ProviderError(f"{self.vendor} error: {redact(msg)[:200]}")
             for choice in ev.get("choices") or []:
+                finish_reason = choice.get("finish_reason") or finish_reason
                 text = (choice.get("delta") or {}).get("content")
                 if text:
+                    received_text = True
                     self.timing.mark_token()
                     yield text
             usage = ev.get("usage")
@@ -106,6 +110,13 @@ class OpenAICompatibleProvider:
                 self.timing.input_tokens = usage.get("prompt_tokens")
                 self.timing.output_tokens = usage.get("completion_tokens")
         self.timing.mark_done()
+        if not received_text:
+            if finish_reason == "length":
+                raise ProviderError(
+                    f"{self.name} exhausted its response budget without an answer. "
+                    "Choose a non-thinking/Instruct model or increase max_tokens in your config."
+                )
+            raise ProviderError(f"{self.name} returned no answer. Check the model server and try again.")
 
 
 def is_ollama(vendor: str, base_url: str) -> bool:

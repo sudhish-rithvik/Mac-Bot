@@ -43,7 +43,7 @@ struct ModeSegments: View {
                         .font(.system(size: 12, weight: mode == m ? .semibold : .regular))
                         .foregroundStyle(disabled ? P.ink3 : P.ink)
                         .frame(maxWidth: .infinity)
-                        .frame(height: 24)
+                        .frame(height: 30)
                         .background {
                             if mode == m {
                                 RoundedRectangle(cornerRadius: Theme.Radius.segment).fill(P.surface)
@@ -129,10 +129,10 @@ struct PrimaryButton: ButtonStyle {
             .font(.system(size: 12.5, weight: .semibold))
             .foregroundStyle(.white)
             .padding(.horizontal, 12)
-            .frame(height: 28)
+            .frame(height: 32)
             .background(RoundedRectangle(cornerRadius: Theme.Radius.button)
                 .fill(LinearGradient(colors: [P.canopyHi, configuration.isPressed ? P.canopyDeep : P.canopy], startPoint: .top, endPoint: .bottom)))
-            .shadow(color: P.canopy.opacity(0.35), radius: 4, y: 2)
+            .opacity(configuration.isPressed ? 0.85 : 1)
     }
 }
 
@@ -142,9 +142,8 @@ struct SecondaryButton: ButtonStyle {
             .font(.system(size: 12.5, weight: .medium))
             .foregroundStyle(P.ink)
             .padding(.horizontal, 12)
-            .frame(height: 28)
-            .background(RoundedRectangle(cornerRadius: Theme.Radius.button).fill(P.surface))
-            .overlay(RoundedRectangle(cornerRadius: Theme.Radius.button).stroke(P.hairlineStrong, lineWidth: 0.5))
+            .frame(height: 32)
+            .modifier(MacGlass(radius: Theme.Radius.button))
             .opacity(configuration.isPressed ? 0.7 : 1)
     }
 }

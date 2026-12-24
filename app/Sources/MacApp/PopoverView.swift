@@ -11,40 +11,45 @@ struct PopoverView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            header.padding(.horizontal, 14).padding(.top, 12).padding(.bottom, 10)
-            if let note = state.brainNote, state.status != .connected {
-                brainProblem(note).padding(.horizontal, 14).padding(.bottom, 10)
+            header.padding(20)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    if let note = state.brainNote, state.status != .connected { brainProblem(note) }
+                    if state.status == .connected { sending }
+                    if let offer = state.modelOffer { modelOffer(offer) }
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("What can I help with?")
+                            .font(.system(size: 21, weight: .semibold)).foregroundStyle(P.ink)
+                        askField
+                        talkHint
+                    }
+                    if let note = state.talkMovedNote ?? state.shortcutNote {
+                        shortcutNotice(note, dismissable: state.talkMovedNote != nil)
+                    }
+                    if let note = state.updateNote { updateNotice(note) }
+                    mode
+                    if let answer = state.answer { answerCard(answer) }
+                    if let task = state.current { Divider(); now(task) }
+                    Divider()
+                    recent
+                }
+                .padding(.horizontal, 20).padding(.bottom, 20)
             }
-            if state.status == .connected {
-                sending.padding(.horizontal, 14).padding(.bottom, 10)
-            }
-            if let offer = state.modelOffer {
-                modelOffer(offer).padding(.horizontal, 14).padding(.bottom, 10)
-            }
-            askField.padding(.horizontal, 14)
-            talkHint.padding(.horizontal, 14).padding(.top, 6)
-            if let note = state.talkMovedNote ?? state.shortcutNote {
-                shortcutNotice(note, dismissable: state.talkMovedNote != nil).padding(.horizontal, 14).padding(.top, 6)
-            }
-            if let note = state.updateNote {
-                updateNotice(note).padding(.horizontal, 14).padding(.top, 6)
-            }
-            mode.padding(.horizontal, 14).padding(.top, 10).padding(.bottom, 12)
-            if let a = state.answer {
-                Divider().overlay(P.hairline)
-                answerCard(a).padding(14)
-            }
-            if let t = state.current {
-                Divider().overlay(P.hairline)
-                now(t).padding(14)
-            }
-            Divider().overlay(P.hairline)
-            recent.padding(14)
-            Divider().overlay(P.hairline)
-            footer.padding(.horizontal, 14).padding(.vertical, 9)
+            .frame(maxHeight: 560)
+            Divider()
+            footer.padding(.horizontal, 20).padding(.vertical, 12)
         }
-        .frame(width: 360)
-        .background(P.surface.opacity(Theme.Accessibility.reduceTransparency ? 1 : 0))
+        .frame(width: 420)
+        .background {
+            if Theme.Accessibility.reduceTransparency { P.surface }
+            else { Rectangle().fill(.regularMaterial) }
+        }
+    }
+
+    private func submitDraft() {
+        let text = state.draft.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return }
+        state.ask(text)
     }
 
     var statusText: (String, Color) {
@@ -114,8 +119,8 @@ struct PopoverView: View {
 
     var header: some View {
         HStack(spacing: 8) {
-            DropMark(size: 16)
-            Text("Mac Bot").font(T.headline).foregroundStyle(P.ink)
+            Image(systemName: "sparkles").font(.system(size: 17, weight: .medium)).foregroundStyle(P.canopy)
+            Text("Mac").font(.system(size: 15, weight: .semibold)).foregroundStyle(P.ink)
             Spacer()
             HStack(spacing: 5) {
                 Circle().fill(statusText.1).frame(width: 6, height: 6)
@@ -123,7 +128,7 @@ struct PopoverView: View {
             }
             .accessibilityElement(children: .combine)
             Button(action: openSettings) {
-                Image(systemName: "gearshape").font(.system(size: 13)).foregroundStyle(P.ink2).frame(width: 24, height: 24)
+                Image(systemName: "gearshape").font(.system(size: 13)).foregroundStyle(P.ink2).frame(width: 30, height: 30)
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Settings")
@@ -149,13 +154,21 @@ struct PopoverView: View {
                 .font(T.body)
                 .foregroundStyle(P.ink)
                 .focused($askFocused)
-                .onSubmit { state.ask(state.draft) }
+                .onSubmit { submitDraft() }
+            Button(action: submitDraft) {
+                Image(systemName: "arrow.up").font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(.white).frame(width: 28, height: 28)
+                    .background(P.canopy, in: Circle())
+            }
+            .buttonStyle(.plain)
+            .disabled(state.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            .accessibilityLabel("Send request")
         }
         .padding(.leading, 6)
         .padding(.trailing, 8)
-        .frame(height: 40)
-        .background(RoundedRectangle(cornerRadius: Theme.Radius.field).fill(P.surfaceSunken))
-        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.field).stroke(askFocused ? P.canopy.opacity(0.6) : P.hairline, lineWidth: askFocused ? 1.5 : 0.5))
+        .frame(height: 52)
+        .modifier(MacGlass(radius: 16))
+        .overlay(RoundedRectangle(cornerRadius: 16).stroke(askFocused ? P.canopy.opacity(0.7) : .clear, lineWidth: 2))
     }
 
     /// The talk shortcut, in words, right under the field (users asked for a
@@ -166,8 +179,6 @@ struct PopoverView: View {
             Keycap(text: state.companion.talk.display)
             Text("to talk from any app").font(T.caption).foregroundStyle(P.ink2)
             Spacer(minLength: 4)
-            Text("Instant: \u{201C}scroll down\u{201D}").font(T.caption).foregroundStyle(P.ink3).lineLimit(1)
-                .help("Instant commands need no model: " + Mac.instantExamples.joined(separator: ", "))
         }
         .accessibilityElement(children: .combine)
         .accessibilityLabel("Talk shortcut: hold \(state.companion.talk.words), from any app")
@@ -305,9 +316,10 @@ struct PopoverView: View {
         VStack(alignment: .leading, spacing: 6) {
             SectionHeader(text: "Recent", trailing: AnyView(Button("See all", action: openHistory).buttonStyle(LinkButton())))
             if state.recent.isEmpty {
-                Text("Nothing yet. Ask for something above.").font(T.callout).foregroundStyle(P.ink2).frame(height: 26)
+                Label("Your recent tasks will appear here", systemImage: "clock")
+                    .font(T.callout).foregroundStyle(P.ink2).padding(.vertical, 12)
             }
-            ForEach(state.recent) { t in
+            ForEach(Array(state.recent.prefix(3))) { t in
                 HStack(spacing: 8) {
                     StepGlyph(status: t.landed ? .done : .failed)
                     Text(t.title).font(T.body).foregroundStyle(P.ink).lineLimit(1).truncationMode(.middle)

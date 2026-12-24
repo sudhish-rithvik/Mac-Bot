@@ -41,6 +41,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         let main = NSMenu()
         let appItem = NSMenuItem()
         let appMenu = NSMenu()
+        let openItem = NSMenuItem(title: "Open Mac", action: #selector(openMacWindow), keyEquivalent: "0")
+        openItem.target = self
+        appMenu.addItem(openItem)
+        let settingsItem = NSMenuItem(title: "Settings…", action: #selector(openSettingsWindow), keyEquivalent: ",")
+        settingsItem.target = self
+        appMenu.addItem(settingsItem)
+        appMenu.addItem(.separator())
         updateItem.target = updates
         updateItem.action = #selector(UpdateController.menuAction)
         appMenu.addItem(updateItem)
@@ -61,6 +68,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         main.addItem(editItem)
         NSApp.mainMenu = main
     }
+
+    @objc func openMacWindow() { openCommandBox() }
 
     func applicationDidFinishLaunching(_ n: Notification) {
         let u = UpdateController(state: state)
@@ -311,7 +320,7 @@ enum AppWindows {
     static func make(_ name: String, state: AppState, onboardingDone: @escaping () -> Void = {}) -> NSWindow {
         let view: AnyView
         var style: NSWindow.StyleMask = [.titled, .closable, .miniaturizable]
-        var title = "Mac Bot"
+        var title = "Mac"
         switch name {
         case "onboarding":
             view = AnyView(OnboardingView(state: state, finish: onboardingDone))
@@ -319,11 +328,11 @@ enum AppWindows {
         case "settings":
             view = AnyView(SettingsView(state: state))
             title = "Settings"
-            style.insert(.fullSizeContentView)
+            style.formUnion([.fullSizeContentView, .resizable])
         case "history":
             view = AnyView(HistoryView(state: state))
             title = "History"
-            style.insert(.fullSizeContentView)
+            style.formUnion([.fullSizeContentView, .resizable])
         case "disclosure":
             view = AnyView(DisclosureView(state: state, done: onboardingDone))
             title = "What Mac sends"

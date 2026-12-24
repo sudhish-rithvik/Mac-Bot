@@ -40,16 +40,19 @@ struct HistoryView: View {
                 }
             }
             .searchable(text: $query, placement: .sidebar, prompt: "Search tasks")
-            .navigationSplitViewColumnWidth(230)
+            .listStyle(.sidebar)
+            .navigationSplitViewColumnWidth(min: 220, ideal: 260, max: 320)
         } detail: {
             if let t = Self.detailTask(from: state.tasks, matching: query, selection: selection) {
                 detail(t)
             } else {
-                Text(query.isEmpty ? "No tasks yet" : "No tasks match your search").font(T.body).foregroundStyle(P.ink2)
+                ContentUnavailableView(query.isEmpty ? "No tasks yet" : "No matching tasks",
+                                       systemImage: query.isEmpty ? "clock" : "magnifyingglass",
+                                       description: Text(query.isEmpty ? "Tasks you ask Mac to complete will appear here." : "Try a different search."))
             }
         }
         .tint(P.canopy)
-        .frame(width: 780, height: 520)
+        .frame(minWidth: 800, idealWidth: 900, minHeight: 560, idealHeight: 640)
         .onAppear {
             if selection == nil { selection = Self.detailTask(from: state.tasks, matching: query, selection: nil)?.id }
         }

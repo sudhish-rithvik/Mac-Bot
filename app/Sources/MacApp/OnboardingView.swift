@@ -623,6 +623,10 @@ struct OnboardingView: View {
         }
         Text("Not now? Continue, and turn them on later in Settings > Privacy.")
             .font(.callout).foregroundStyle(OB.ink2).padding(.top, 12)
+        if !screenGranted {
+            Text("If you just turned on Screen Recording in System Settings, quit (⌘Q) and reopen Mac Bot for macOS to apply it.")
+                .font(.callout).foregroundStyle(OB.ink2).padding(.top, 4)
+        }
     }
 
     var micNote: String? {

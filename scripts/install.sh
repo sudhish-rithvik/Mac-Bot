@@ -49,10 +49,10 @@ pick_python() {
   done
   return 1
 }
-if [ ! -x "$VENV/bin/python" ] || ! "$VENV/bin/python" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 11) else 1)' 2>/dev/null; then
+if [ ! -x "$VENV/bin/python" ] || ! "$VENV/bin/python" -c 'import sys; sys.exit(0 if (3, 12) <= sys.version_info < (3, 14) else 1)' 2>/dev/null; then
   rm -rf "$VENV"
   if [ -n "$UV" ]; then
-    "$UV" venv --quiet --python ">=3.11" "$VENV"
+    "$UV" venv --quiet --python ">=3.12,<3.14" "$VENV"
   else
     PY="$(pick_python)" || fail "Python 3.11 or newer is missing. Install uv (https://docs.astral.sh/uv/) or Python from python.org or Homebrew (brew install python)."
     "$PY" -m venv "$VENV"
@@ -81,6 +81,10 @@ if [ "$APP_BUILD" = 1 ]; then
   command -v swift >/dev/null 2>&1 || fail "Swift is missing. Install the Command Line Tools: xcode-select --install"
   SWIFT_VERSION=$(swift --version 2>/dev/null | sed -n 's/.*Swift version \([0-9]*\)\..*/\1/p' | head -1)
   [ "${SWIFT_VERSION:-0}" -ge 6 ] || fail "Swift 6 or newer is needed (found: $(swift --version 2>&1 | head -1)). Update the Command Line Tools."
+  if [ -z "${MAC_BOT_SIGN_ID:-}" ] && [ -z "${MAC_BOT_LOCAL_SIGN:-}" ] && command -v openssl >/dev/null 2>&1; then
+    MAC_BOT_LOCAL_SIGN=1
+    export MAC_BOT_LOCAL_SIGN
+  fi
   "$ROOT/app/scripts/bundle.sh"
 fi
 

@@ -25,6 +25,7 @@ struct SettingsView: View {
     @ObservedObject var state: AppState
     @State var pane: Pane? = .general
     @StateObject var mic = MicrophonePermission()
+    @StateObject var perms = PermissionsModel()
 
     var body: some View {
         NavigationSplitView {
@@ -38,7 +39,8 @@ struct SettingsView: View {
                 }
                 .tag(p)
             }
-            .navigationSplitViewColumnWidth(170)
+            .listStyle(.sidebar)
+            .navigationSplitViewColumnWidth(min: 180, ideal: 190, max: 220)
         } detail: {
             Group {
                 switch pane ?? .general {
@@ -57,15 +59,16 @@ struct SettingsView: View {
                 }
             }
             .formStyle(.grouped)
-            .toggleStyle(CanopySwitch())
+            .toggleStyle(.switch)
             .safeAreaInset(edge: .top, spacing: 0) {
-                Text((pane ?? .general).rawValue).font(T.title).foregroundStyle(P.ink)
+                Text((pane ?? .general).rawValue).font(.system(size: 24, weight: .semibold)).foregroundStyle(P.ink)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 20).padding(.top, 14)
+                    .padding(.horizontal, 24).padding(.top, 20).padding(.bottom, 16)
+                    .background(.bar)
             }
         }
         .tint(P.canopy)
-        .frame(width: 700, height: 520)
+        .frame(minWidth: 780, idealWidth: 860, minHeight: 580, idealHeight: 660)
     }
 
     var general: some View {
@@ -333,10 +336,10 @@ struct SettingsView: View {
             }
             memorySection
             Section(header: FormHeader("Permissions")) {
-                permissionRow("Screen Recording", CGPreflightScreenCaptureAccess()) {
+                permissionRow("Screen Recording", perms.screen || state.hasRecentScreenFrame(at: Date())) {
                     PermissionsModel.open("Privacy_ScreenCapture")
                 }
-                permissionRow("Accessibility", AXIsProcessTrusted()) {
+                permissionRow("Accessibility", perms.accessibility) {
                     PermissionsModel.open("Privacy_Accessibility")
                 }
                 permissionRow("Microphone", mic.status == .authorized,
@@ -344,10 +347,16 @@ struct SettingsView: View {
                     Task { await mic.resolve { PermissionsModel.open("Privacy_Microphone") } }
                 }
                 .disabled(mic.requesting)
-                .onAppear { mic.refresh() }
-                .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-                    mic.refresh()
+                if !perms.screen && !state.hasRecentScreenFrame(at: Date()) {
+                    Text("If you just turned on Screen Recording in System Settings, quit (⌘Q) and reopen Mac Bot for macOS to apply it.")
+                        .font(T.callout).foregroundStyle(P.ink2)
                 }
+            }
+            .onAppear { perms.poll(); mic.refresh() }
+            .onDisappear { perms.stopPolling() }
+            .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+                perms.refresh()
+                mic.refresh()
             }
         }
     }

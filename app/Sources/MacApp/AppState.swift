@@ -981,7 +981,26 @@ final class AppState: ObservableObject {
         session?.stopSpeaking()  // the talk shortcut silences Mac at once
         guard !listening, !live else { return }
         guard disclosureAccepted else { needsDisclosure = true; showDisclosure(); return }
-        if session == nil || status != .connected { connect() }
+        guard session != nil, status == .connected else {
+            connect()
+            overlay.model.showError("Mac is connecting. Try the microphone again when it says Ready.")
+            return
+        }
+        switch AVCaptureDevice.authorizationStatus(for: .audio) {
+        case .notDetermined:
+            AVCaptureDevice.requestAccess(for: .audio) { [weak self] granted in
+                DispatchQueue.main.async {
+                    self?.overlay.model.showError(granted
+                        ? "Microphone allowed. Press Talk again to record."
+                        : "Allow Mac in System Settings > Privacy & Security > Microphone.")
+                }
+            }
+            return
+        case .denied, .restricted:
+            overlay.model.showError("Allow Mac in System Settings > Privacy & Security > Microphone.")
+            return
+        default: break
+        }
         session?.resumeInput()
         mic.onLevel = { [weak self] lv in DispatchQueue.main.async { self?.overlay.model.setMicLevel(lv) } }
         mic.onChunk = { [weak self] c in

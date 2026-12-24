@@ -64,8 +64,8 @@ public enum Theme {
     }
 
     public enum Radius {
-        public static let bubble: CGFloat = 14, popover: CGFloat = 14, window: CGFloat = 12, card: CGFloat = 10
-        public static let field: CGFloat = 8, button: CGFloat = 7, segment: CGFloat = 7, keycap: CGFloat = 8
+        public static let bubble: CGFloat = 14, popover: CGFloat = 20, window: CGFloat = 16, card: CGFloat = 14
+        public static let field: CGFloat = 12, button: CGFloat = 10, segment: CGFloat = 8, keycap: CGFloat = 8
     }
 
     public enum Space {
@@ -186,5 +186,33 @@ public struct FloatingSurface<S: Shape>: ViewModifier {
 extension View {
     public func floatingSurface<S: Shape>(_ shape: S, material: Material = .ultraThinMaterial) -> some View {
         modifier(FloatingSurface(shape: shape, material: material))
+    }
+}
+
+/// Glass belongs to navigation and controls; content keeps a quiet, readable surface.
+public struct MacGlass: ViewModifier {
+    public var radius: CGFloat
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    public init(radius: CGFloat = 16) { self.radius = radius }
+
+    @ViewBuilder public func body(content: Content) -> some View {
+        if reduceTransparency || contrast == .increased {
+            content.background(Theme.Palette.surface, in: RoundedRectangle(cornerRadius: radius))
+                .overlay(RoundedRectangle(cornerRadius: radius).stroke(Theme.Palette.hairlineStrong))
+        } else {
+            #if compiler(>=6.2)
+            if #available(macOS 26.0, *) {
+                content.glassEffect(.regular, in: RoundedRectangle(cornerRadius: radius))
+            } else {
+                content.background(.regularMaterial, in: RoundedRectangle(cornerRadius: radius))
+                    .overlay(RoundedRectangle(cornerRadius: radius).stroke(.white.opacity(0.18), lineWidth: 0.5))
+            }
+            #else
+            content.background(.regularMaterial, in: RoundedRectangle(cornerRadius: radius))
+                .overlay(RoundedRectangle(cornerRadius: radius).stroke(.white.opacity(0.18), lineWidth: 0.5))
+            #endif
+        }
     }
 }

@@ -286,10 +286,13 @@ class SessionBrain(Brain):
             self._recoveries = 0
 
     async def report(self, timing):
+        cmd_id = timing.extra.get("cmd_id")
+        if not cmd_id:
+            return
         c = timing.clocks()
         await self.executor.s.emit(
             "clock.report",
-            cmd_id=timing.extra["cmd_id"],
+            cmd_id=cmd_id,
             obs=c["observation"],
             net=c["transport"],
             inf=c["inference"],
@@ -302,9 +305,10 @@ class SessionBrain(Brain):
     async def report_updates(self):
         """Re-send clocks that gained app response or feedback since."""
         for t in self.timings:
-            if t.app_response_t is not None and t.extra.get("reported") != (
-                t.app_response_t,
-                t.feedback_t,
+            if (
+                t.extra.get("cmd_id")
+                and t.app_response_t is not None
+                and t.extra.get("reported") != (t.app_response_t, t.feedback_t)
             ):
                 await self.report(t)
                 t.extra["reported"] = (t.app_response_t, t.feedback_t)

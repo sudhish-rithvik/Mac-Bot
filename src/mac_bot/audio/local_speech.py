@@ -1,7 +1,7 @@
 """Speech-to-text on this computer: a small catalog of open models, run by
 ONNX Runtime on the CPU through onnx-asr.
 
-Specs: `parakeet:v3`, `canary:180m-flash`, `whisper:small`, `whisper:turbo`.
+Specs: `whisper:tiny`, `parakeet:v3`, `canary:180m-flash`, `whisper:small`, `whisper:turbo`.
 A model is fetched once with `mac speech-model install <spec>`, pinned to
 one revision and checked against the hashes below. After that nothing leaves
 the machine to transcribe.
@@ -115,6 +115,32 @@ MODELS = {
         "mix",
         ("en", "de", "es", "fr"),
     ),
+    "whisper:tiny": LocalModel(
+        "whisper-tiny-quantized",
+        "onnx-community/whisper-tiny",
+        "ff4177021cc41f7db950912b73ea4fdf7d01d8e7",
+        {
+            "config.json": ("config.json", 2243, "46aeea0a406afbeb563fc8e59ca10609203df4299af6a83f73752fef369efd2d"),
+            "vocab.json": ("vocab.json", 1036584, "50d6a919f0a0601d56a04eb583c780d18553aa388254ba3158eb6a00f13e2c1a"),
+            "added_tokens.json": (
+                "added_tokens.json",
+                34604,
+                "9715fd2243b6f06a5858b5e32950d2853f73dd5bc201aafcf76f5082a2d8acd1",
+            ),
+            "encoder_model_quantized.onnx": (
+                "onnx/encoder_model_quantized.onnx",
+                10124990,
+                "2af4a414ca47aa30f61246017e5fe82b0a8d229281d1255ba666a2a7f6b84d19",
+            ),
+            "decoder_model_merged_quantized.onnx": (
+                "onnx/decoder_model_merged_quantized.onnx",
+                30719241,
+                "25e807a962b6349356d0ea5d0dfe530b7e5bf0e2a484aeca0359d03143faddd3",
+            ),
+        },
+        "whisper",
+        "quantized",
+    ),
     "whisper:small": LocalModel(
         "whisper-small-quantized",
         "onnx-community/whisper-small",
@@ -168,7 +194,7 @@ MODELS = {
         "quantized",
     ),
 }
-DEFAULT = "parakeet:v3"
+DEFAULT = "whisper:tiny"
 
 
 def is_local(spec: str) -> bool:
@@ -357,8 +383,16 @@ class Model:
             wave = np.interp(at, np.arange(len(wave)), wave).astype(np.float32)
         if len(wave) < RATE // 10:
             return ""
+        wave -= wave.mean()
+        peak = float(np.abs(wave).max())
+        if 0.005 < peak < 0.4:
+            wave *= min(4.0, 0.4 / peak)
         # The loaded model is shared. Override its default only for this utterance.
-        options = {"language": language_hint} if language_hint in MODELS[self.spec].languages else self.options
+        m = MODELS[self.spec]
+        if language_hint and (m.kind == "whisper" or language_hint in m.languages):
+            options = {"language": language_hint}
+        else:
+            options = self.options
         return str(self.asr.recognize(wave, sample_rate=RATE, **options)).strip()
 
 
