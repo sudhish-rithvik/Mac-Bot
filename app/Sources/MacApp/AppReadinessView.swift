@@ -194,7 +194,7 @@ struct AppReadinessView: View {
 
     var body: some View {
         Form {
-            Section(header: FormHeader("App readiness")) {
+            Section("App readiness") {
                 HStack(spacing: 8) {
                     Image(systemName: readiness.symbol).foregroundStyle(readiness.color)
                     Text(readiness == .ready ? "Ready for the selected setup" : readiness == .checking ? "Checking setup" : "Setup needs attention")
@@ -206,7 +206,7 @@ struct AppReadinessView: View {
                 Text("Readiness uses local connection, Keychain-presence, disclosure, and permission checks. It does not send a test prompt.")
                     .font(T.callout).foregroundStyle(P.ink2)
             }
-            Section(header: FormHeader("Next steps")) {
+            Section("Next steps") {
                 if state.status != .connected {
                     Button("Reconnect to the brain") { state.connect() }
                 }
@@ -229,7 +229,7 @@ struct AppReadinessView: View {
                     Text("No required setup steps are currently blocked.").font(T.callout).foregroundStyle(P.ink2)
                 }
             }
-            Section(header: FormHeader("Sanitized support report")) {
+            Section("Sanitized support report") {
                 Button(reportCopied ? "Report copied" : "Copy sanitized report") {
                     NSPasteboard.general.clearContents()
                     reportCopied = NSPasteboard.general.setString(report, forType: .string)

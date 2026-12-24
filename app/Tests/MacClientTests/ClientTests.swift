@@ -506,6 +506,18 @@ import Testing
         #expect(!mic.running)
     }
 
+    @Test func endOfRecordingKeepsTheLastSamples() {
+        for rate in [44_100.0, 48_000.0] {
+            let mic = MicStreamer()
+            var bytes = 0
+            mic.onChunk = { bytes += $0.count }
+            for _ in 0..<5 { mic.handle(sine(220, rate: rate, seconds: 0.1, amp: 0.3)) }
+            mic.flush()
+            // All 0.5 s arrives; without the flush the last word loses its end.
+            #expect(abs(bytes / 2 - 12_000) < 48, "\(rate): \(bytes / 2) samples")
+        }
+    }
+
     // MARK: Frame gate
 
     @Test func frameGateFindsChangedRegion() {

@@ -1,6 +1,8 @@
 #!/bin/sh
 # Capture Mac UI screenshots into ../.scratch/ui/, each cropped to a
 # Mac-owned window (the demo stage or an app window), never the desktop.
+# `windows` and the state sheets draw themselves to PNG and need no Screen
+# Recording permission; the `overlay` stage shots use screencapture, which does.
 #
 #   scripts/ui-shots.sh [overlay|windows|all]
 #
@@ -25,20 +27,12 @@ shot_overlay() {  # state theme delay
 }
 
 shot_sheet() {  # theme
-  "$MAC_BOT_CLIENT" overlay-demo --sheet --theme "$1" --seconds 3.5 --frame-file "$FRAME" >/dev/null 2>&1 &
-  pid=$!
-  sleep 2
-  screencapture -x -o -l "$(cat "$FRAME")" "$OUT/buddy-states-$1.png"
-  wait "$pid" 2>/dev/null || true
+  "$MAC_BOT_CLIENT" overlay-demo --sheet --theme "$1" --out "$OUT/buddy-states-$1.png"
   echo "$OUT/buddy-states-$1.png"
 }
 
 shot_window() {  # name theme
-  "$APP" --shot "$1" --theme "$2" --frame-file "$FRAME" >/dev/null 2>&1 &
-  pid=$!
-  sleep 2.5
-  screencapture -x -o -l "$(cat "$FRAME")" "$OUT/$1-$2.png"
-  wait "$pid" 2>/dev/null || true
+  "$APP" --shot "$1" --theme "$2" --out "$OUT/$1-$2.png" >/dev/null 2>&1
   echo "$OUT/$1-$2.png"
 }
 

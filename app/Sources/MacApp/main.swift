@@ -5,7 +5,7 @@ import MacClient
 import MacCore
 import SwiftUI
 
-// Mac: menu-bar app. The Drop lives on screen; this shell is the quiet
+// Mac: menu-bar app. Its cursor lives on screen; this shell is the quiet
 // utility around it (popover, onboarding, settings, history).
 //
 //   Mac.app                      normal launch
@@ -15,7 +15,7 @@ import SwiftUI
 //   Mac --self-test DIR          onboarding to the Demo model and a dry run with the
 //                                     app's own brain, settings isolated (see SelfTest.swift)
 //   MacApp --render-onboarding DIR
-//                                     every onboarding screen to PNG (ImageRenderer, light
+//                                     every onboarding screen to PNG (rendered off screen, light
 //                                     and dark); needs no visible screen
 
 final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
@@ -168,7 +168,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         }
         let host = NSHostingController(rootView: PopoverView(
             state: state, openSettings: { [weak self] in self?.show("settings") },
-            openHistory: { [weak self] in self?.show("history") }).background(P.surface))
+            openHistory: { [weak self] in self?.show("history") }).padding(.top, 20).background(P.surface))
         let p = NSPanel(contentViewController: host)
         p.styleMask = [.titled, .closable, .fullSizeContentView]
         p.title = "Mac Bot"
@@ -337,7 +337,7 @@ enum AppWindows {
             view = AnyView(DisclosureView(state: state, done: onboardingDone))
             title = "What Mac sends"
         default:
-            view = AnyView(PopoverView(state: state).background(.regularMaterial))
+            view = AnyView(PopoverView(state: state))
         }
         let host = NSHostingController(rootView: view)
         let w = NSWindow(contentViewController: host)
@@ -348,37 +348,21 @@ enum AppWindows {
             w.titleVisibility = .hidden
         }
         if name == "settings" || name == "history" {
-            // Quiet chrome like the mock: no visible title, content runs under the bar.
-            w.titleVisibility = .hidden
-            w.titlebarAppearsTransparent = true
+            // The view's title, search field and buttons go in the window's own toolbar.
+            host.sceneBridgingOptions = .all
+            w.toolbarStyle = .unified
         }
         return w
     }
 }
 
-/// Menu-bar icon: template outline, with an orange dot during tasks or microphone capture.
+/// Menu-bar icon: a template symbol in every state, so macOS colours it for the
+/// menu bar. The cursor gains motion lines during tasks or microphone capture.
 enum StatusIcon {
     static func image(running: Bool) -> NSImage {
-        let size = NSSize(width: 18, height: 18)
-        let img = NSImage(size: size, flipped: true) { _ in
-            let k: CGFloat = 14 / 28
-            let p = NSBezierPath()
-            func pt(_ x: CGFloat, _ y: CGFloat) -> NSPoint { NSPoint(x: 2 + x * k, y: 2 + y * k) }
-            p.move(to: pt(3, 3))
-            p.line(to: pt(18.43, 7.34))
-            p.appendArc(withCenter: pt(16, 16), radius: 9 * k, startAngle: atan2(7.34 - 16, 18.43 - 16) * 180 / .pi,
-                        endAngle: atan2(18.43 - 16, 7.34 - 16) * 180 / .pi, clockwise: false)
-            p.close()
-            p.lineWidth = 1.4
-            NSColor.black.setStroke()
-            p.stroke()
-            if running {
-                NSColor(srgbRed: 1, green: 0.384, blue: 0.2, alpha: 1).setFill()
-                NSBezierPath(ovalIn: NSRect(x: 13, y: 13, width: 4, height: 4)).fill()
-            }
-            return true
-        }
-        img.isTemplate = !running
+        let img = NSImage(systemSymbolName: running ? "cursorarrow.motionlines" : "cursorarrow", accessibilityDescription: nil)?
+            .withSymbolConfiguration(.init(pointSize: 15, weight: .medium)) ?? NSImage()
+        img.isTemplate = true
         return img
     }
 }

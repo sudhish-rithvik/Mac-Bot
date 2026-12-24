@@ -131,7 +131,7 @@ struct SpeechRecognitionSection: View {
     @StateObject private var models = SpeechModels()
 
     var body: some View {
-        Section(header: FormHeader("Speech to text")) {
+        Section("Speech to text") {
             Toggle(isOn: Binding(get: { state.voiceLocal }, set: state.setVoiceLocal)) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Use local Whisper server")
@@ -155,7 +155,7 @@ struct SpeechRecognitionSection: View {
             Text("Applies to the brain Mac starts. Cloud speech sends audio to the speech provider; the transcript goes to your selected model either way.")
                 .font(T.callout).foregroundStyle(P.ink2)
         }
-        Section(header: FormHeader("On-device speech models")) {
+        Section("On-device speech models") {
             if !models.available {
                 Text("The Mac brain could not be started. Run make app from the project folder, then reopen Settings.")
                     .font(T.callout).foregroundStyle(P.ink2)
@@ -175,13 +175,13 @@ struct SpeechRecognitionSection: View {
             HStack(spacing: 8) {
                 Text(model.name).font(.system(.body, weight: .medium))
                 Text(model.isDefault ? "Recommended · \(model.size)" : model.size)
-                    .font(T.caption).foregroundStyle(P.ink3)
+                    .font(T.caption).foregroundStyle(P.ink2)
                 Spacer()
                 switch models.state(model.id) {
                 case .checking:
                     ProgressView().controlSize(.small)
                 case .unavailable:
-                    Text("Unavailable").font(T.caption).foregroundStyle(P.ink3)
+                    Text("Unavailable").font(T.caption).foregroundStyle(P.ink2)
                 case .missing:
                     Button("Download") { models.install(model.id) { state.setSpeechModel(model.id) } }
                         .disabled(models.working != nil || models.needsRuntime || !models.available)

@@ -23,6 +23,7 @@ import sys
 import tempfile
 import threading
 import time
+import zlib
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Iterable
@@ -30,6 +31,9 @@ from typing import Callable, Iterable
 import httpx
 
 RATE = 16_000
+# Rates onnx-asr resamples itself, with a proper filter. Plain interpolation
+# folds the sounds above 8 kHz (s, t, f) back into the speech.
+RATES = {8_000, 11_025, RATE, 22_050, 24_000, 32_000, 44_100, 48_000}
 THREADS = 4  # more is slower for Parakeet on the machines measured
 CHUNK = 1 << 20
 
@@ -359,6 +363,13 @@ def language(supported: tuple[str, ...]) -> str:
     return supported[0]
 
 
+def runaway(text: str) -> bool:
+    """Whisper can get stuck repeating one phrase for hundreds of words. Such
+    text is not a request. Same test as OpenAI's Whisper: it compresses too well."""
+    raw = text.encode()
+    return len(raw) > 100 and len(raw) / len(zlib.compress(raw)) > 2.4
+
+
 class Model:
     def __init__(self, spec: str):
         import numpy as np
@@ -378,10 +389,11 @@ class Model:
     def transcribe(self, pcm: bytes, rate: int, language_hint: str = "") -> str:
         np = self.np
         wave = np.frombuffer(pcm[: len(pcm) // 2 * 2], np.int16).astype(np.float32) / 32768
-        if rate != RATE and len(wave):
+        if rate not in RATES and len(wave):
             at = np.arange(int(len(wave) * RATE / rate)) * rate / RATE
             wave = np.interp(at, np.arange(len(wave)), wave).astype(np.float32)
-        if len(wave) < RATE // 10:
+            rate = RATE
+        if len(wave) < rate // 10:
             return ""
         wave -= wave.mean()
         peak = float(np.abs(wave).max())
@@ -393,7 +405,8 @@ class Model:
             options = {"language": language_hint}
         else:
             options = self.options
-        return str(self.asr.recognize(wave, sample_rate=RATE, **options)).strip()
+        text = str(self.asr.recognize(wave, sample_rate=rate, **options)).strip()
+        return "" if m.kind == "whisper" and runaway(text) else text
 
 
 _model: Model | None = None

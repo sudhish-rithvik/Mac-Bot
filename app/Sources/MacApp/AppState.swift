@@ -949,6 +949,7 @@ final class AppState: ObservableObject {
             return
         }
         if listening { stopListening() }
+        finishRecording()
         mic.onLevel = { [weak self] lv in DispatchQueue.main.async { self?.overlay.model.setMicLevel(lv) } }
         mic.onChunk = { [weak self] c in
             guard let self, self.live else { return }
@@ -980,6 +981,7 @@ final class AppState: ObservableObject {
     func startListening() {
         session?.stopSpeaking()  // the talk shortcut silences Mac at once
         guard !listening, !live else { return }
+        finishRecording()
         guard disclosureAccepted else { needsDisclosure = true; showDisclosure(); return }
         guard session != nil, status == .connected else {
             connect()
@@ -1020,10 +1022,27 @@ final class AppState: ObservableObject {
 
     func stopListening() {
         guard listening, !live else { return }
-        mic.stop()
         listening = false
-        session?.endAudio()
         overlay.model.set(state: .thinking)
+        releasePointer = Displays.pointer
+        let finish = DispatchWorkItem { [weak self] in self?.finishRecording() }
+        pendingFinish = finish
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.talkTail, execute: finish)
+    }
+
+    /// The microphone delivers audio up to 100 ms late, and people let go of
+    /// the shortcut on their last word: keep recording this long after it.
+    static let talkTail: TimeInterval = 0.2
+    private var pendingFinish: DispatchWorkItem?
+    private var releasePointer = CGPoint.zero
+
+    /// Closes a released recording and sends it; nothing when none is open.
+    private func finishRecording() {
+        guard let finish = pendingFinish else { return }
+        finish.cancel()
+        pendingFinish = nil
+        mic.stop()
+        session?.endAudio(pointer: releasePointer)
     }
 
     // MARK: - Companion: microphone, answer, memory

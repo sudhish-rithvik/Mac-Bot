@@ -94,9 +94,7 @@ def bench_ax(n):
         times, hits = [], 0
         for _ in range(n):
             t0 = time.perf_counter()
-            cx, cy = (
-                int(v) for v in mac_bot_client("locate", "--app", APP, "--id", ident, "--in-app-frame").split()
-            )
+            cx, cy = (int(v) for v in mac_bot_client("locate", "--app", APP, "--id", ident, "--in-app-frame").split())
             times.append((time.perf_counter() - t0) * 1000)
             hits += x <= cx < x + w and y <= cy < y + h
         print(f"ax {ident:<14} hit {hits}/{n}  lookup {summary(times)} (includes mac-client process start)")

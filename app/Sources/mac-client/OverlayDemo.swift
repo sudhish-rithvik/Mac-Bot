@@ -4,7 +4,7 @@ import MacCore
 import SwiftUI
 
 /// `mac-client overlay-demo [--state listening|thinking|working|waiting|paused|error|done|all] [--seconds N] [--sheet]
-///                   [--theme light|dark] [--frame-file PATH]`
+///                   [--theme light|dark] [--frame-file PATH] [--out PNG]`
 ///
 /// Shows the real overlay over its own stage window (so screenshots contain
 /// only Mac). Writes the stage frame (Quartz x,y,w,h) to --frame-file so
@@ -25,6 +25,14 @@ enum OverlayDemo {
         if args.flags.contains("sheet") || args.options["state"] == "sheet" {
             let host = NSHostingView(rootView: BuddySheetView())
             let size = host.fittingSize
+            // --out PNG: save the sheet as drawn, with no window and no screen capture.
+            if let path = args.options["out"] {
+                let view = BuddySheetView().environment(\.colorScheme, args.options["theme"] == "dark" ? .dark : .light)
+                let saved = MainActor.assumeIsolated {
+                    DrawShots.render(view, size: size).map { (try? DrawShots.writePNG($0, to: URL(fileURLWithPath: path))) != nil } ?? false
+                }
+                exit(saved ? 0 : 1)
+            }
             let w = window(NSRect(x: vf.midX - size.width / 2, y: vf.midY - size.height / 2, width: size.width, height: size.height))
             w.contentView = host
             w.orderFrontRegardless()

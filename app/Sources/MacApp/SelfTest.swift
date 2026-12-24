@@ -128,11 +128,7 @@ enum SelfTest {
     }
 
     static func png(_ w: NSWindow, to url: URL) {
-        guard let v = w.contentView else { return }
-        v.layoutSubtreeIfNeeded()
-        guard let rep = v.bitmapImageRepForCachingDisplay(in: v.bounds) else { return }
-        v.cacheDisplay(in: v.bounds, to: rep)
-        try? rep.representation(using: .png, properties: [:])?.write(to: url)
+        _ = Shots.png(w, to: url)
     }
 
     /// A loopback port nobody listens on, so the test starts its own brain

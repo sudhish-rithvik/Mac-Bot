@@ -39,12 +39,13 @@ struct ShareConsent: View {
                     state.acceptDisclosure()
                     accepted()
                 }
-                .buttonStyle(PrimaryButton())
+                .buttonStyle(.borderedProminent)
+                .keyboardShortcut(.defaultAction)
                 .disabled(state.captureMode == .app && state.sharedApp == nil)
                 Button(state.captureMode == .screen ? "Use Private mode instead" : "Share the whole screen") {
                     state.captureMode = state.captureMode == .screen ? .app : .screen
                 }
-                .buttonStyle(LinkButton())
+                .buttonStyle(.link)
             }
         }
         .onAppear { apps = SettingsView.appChoices(state.privateApp) }
@@ -59,8 +60,8 @@ struct DisclosureView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 10) {
-                DropMark(size: 28)
+            HStack(spacing: 12) {
+                AppIconMark(size: 40)
                 Text("Before Mac starts").font(T.title).foregroundStyle(P.ink)
             }
             .padding(.bottom, 14)
@@ -68,7 +69,6 @@ struct DisclosureView: View {
             Spacer(minLength: 0)
         }
         .padding(28)
-        .frame(width: 480, height: 250, alignment: .topLeading)
-        .background(P.surface)
+        .frame(width: 480, height: 290, alignment: .topLeading)
     }
 }

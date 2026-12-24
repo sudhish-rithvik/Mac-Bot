@@ -3,7 +3,8 @@ import MacClient
 import MacCore
 import SwiftUI
 
-/// Settings: 700 x 520, sidebar + grouped forms.
+/// Settings, laid out like System Settings: a sidebar, the pane's name in the
+/// title bar and grouped forms.
 struct SettingsView: View {
     enum Pane: String, CaseIterable, Identifiable {
         case general = "General", readiness = "Readiness", voice = "Voice", models = "Models", safety = "Safety", shortcuts = "Shortcuts", privacy = "Privacy", about = "About"
@@ -11,12 +12,12 @@ struct SettingsView: View {
         var icon: (String, Color) {
             switch self {
             case .general: return ("gearshape.fill", .gray)
-            case .readiness: return ("checkmark.seal.fill", P.landed)
-            case .voice: return ("mic.fill", P.canopy)
-            case .models: return ("cpu", P.sky)
+            case .readiness: return ("checkmark", P.landed)
+            case .voice: return ("mic.fill", P.cutaway)
+            case .models: return ("cpu", .indigo)
             case .safety: return ("shield.fill", P.hold)
-            case .shortcuts: return ("command", .gray)
-            case .privacy: return ("lock.fill", P.landed)
+            case .shortcuts: return ("keyboard", .gray)
+            case .privacy: return ("hand.raised.fill", P.sky)
             case .about: return ("info", .gray)
             }
         }
@@ -31,11 +32,11 @@ struct SettingsView: View {
         NavigationSplitView {
             List(Pane.allCases, selection: $pane) { p in
                 Label {
-                    Text(p.rawValue).font(T.body)
+                    Text(p.rawValue)
                 } icon: {
                     Image(systemName: p.icon.0).font(.system(size: 10, weight: .semibold)).foregroundStyle(.white)
                         .frame(width: 20, height: 20)
-                        .background(RoundedRectangle(cornerRadius: 5).fill(p.icon.1.opacity(0.85)))
+                        .background(p.icon.1.gradient, in: RoundedRectangle(cornerRadius: 5))
                 }
                 .tag(p)
             }
@@ -60,37 +61,31 @@ struct SettingsView: View {
             }
             .formStyle(.grouped)
             .toggleStyle(.switch)
-            .safeAreaInset(edge: .top, spacing: 0) {
-                Text((pane ?? .general).rawValue).font(.system(size: 24, weight: .semibold)).foregroundStyle(P.ink)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 24).padding(.top, 20).padding(.bottom, 16)
-                    .background(.bar)
-            }
+            .navigationTitle((pane ?? .general).rawValue)
         }
-        .tint(P.canopy)
-        .frame(minWidth: 780, idealWidth: 860, minHeight: 580, idealHeight: 660)
+        .frame(minWidth: 720, idealWidth: 780, minHeight: 520, idealHeight: 620)
     }
 
     var general: some View {
         Form {
-            Section(header: FormHeader("Behaviour")) {
+            Section("Behaviour") {
                 LabeledContent("Input mode") {
-                    ModeSegments(mode: $state.mode, driveAllowed: state.driveConsent).frame(width: 320)
+                    ModeSegments(mode: $state.mode, driveAllowed: state.driveConsent).fixedSize()
                 }
                 VStack(alignment: .leading, spacing: 2) {
                     HStack {
                         Text("Speed")
                         Spacer()
-                        Text("Careful").font(T.caption).foregroundStyle(P.ink3)
-                        Slider(value: $state.speed, in: 0...1, step: 0.5).frame(width: 150)
-                        Text("Fast").font(T.caption).foregroundStyle(P.ink3)
+                        Text("Careful").font(T.caption).foregroundStyle(P.ink2)
+                        Slider(value: $state.speed, in: 0...1, step: 0.5).labelsHidden().frame(width: 150)
+                        Text("Fast").font(T.caption).foregroundStyle(P.ink2)
                     }
                     Text("Careful waits for the screen to settle after every step.").font(T.callout).foregroundStyle(P.ink2)
                 }
-                Toggle("Show the buddy", isOn: $state.showBuddy)
-                Toggle("Follow my cursor when idle", isOn: $state.followCursor)
+                Toggle("Show Mac's cursor", isOn: $state.showBuddy)
+                Toggle("Follow my pointer when idle", isOn: $state.followCursor)
             }
-            Section(header: FormHeader("Drawing on screen")) {
+            Section("Drawing on screen") {
                 Toggle(isOn: $state.drawingOn) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Let Mac draw on my screen")
@@ -105,7 +100,7 @@ struct SettingsView: View {
                             .font(T.callout).foregroundStyle(P.ink2)
                     }
                 }
-                Picker("Pointer speed", selection: $state.cursorSpeed) {
+                Picker("Cursor speed", selection: $state.cursorSpeed) {
                     Text("Slow").tag(Theme.Buddy.Speed.slow)
                     Text("Normal").tag(Theme.Buddy.Speed.normal)
                     Text("Fast").tag(Theme.Buddy.Speed.fast)
@@ -115,7 +110,7 @@ struct SettingsView: View {
             startupSection
             safetySection
             brainSection
-            Section(header: FormHeader("Setup")) {
+            Section("Setup") {
                 LabeledContent("Onboarding") {
                     Button("Run onboarding again") { state.runOnboarding() }
                         .accessibilityHint("Opens the first-run setup from the start. Your settings and consent stay.")
@@ -125,7 +120,7 @@ struct SettingsView: View {
     }
 
     var safetySection: some View {
-        Section(header: FormHeader("Safety")) {
+        Section("Safety") {
             Toggle(isOn: $state.confirmRisky) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Ask before sending, deleting, paying or entering a password")
@@ -163,7 +158,7 @@ struct SettingsView: View {
     }
 
     var brainSection: some View {
-        Section(header: FormHeader("Brain")) {
+        Section("Brain") {
             LabeledContent("Brain") {
                 HStack(spacing: 8) {
                     statusDot
@@ -242,7 +237,7 @@ struct SettingsView: View {
     var models: some View {
         Form {
             brainSection
-            Section(header: FormHeader("API keys")) {
+            Section("API keys") {
                 Picker("Key", selection: $keyAccount) {
                     ForEach(BrainLaunch.keyAccounts, id: \.self) { Text($0).font(T.mono) }
                 }
@@ -309,7 +304,7 @@ struct SettingsView: View {
 
     var privacy: some View {
         Form {
-            Section(header: FormHeader("What leaves your Mac")) {
+            Section("What leaves your Mac") {
                 Picker("Share", selection: $state.captureMode) {
                     Text("Whole screen").tag(CaptureMode.screen)
                     Text("Private mode: one app").tag(CaptureMode.app)
@@ -330,12 +325,12 @@ struct SettingsView: View {
                         .font(T.callout).foregroundStyle(P.ink2)
                 }
             }
-            Section(header: FormHeader("What the model sees")) {
+            Section("What the model sees") {
                 Toggle("Let the model see Mac", isOn: $state.letModelSeeMac)
-                Text("Off: the buddy, pills and popover are hidden from screen capture.").font(T.callout).foregroundStyle(P.ink2)
+                Text("Off: Mac's cursor, labels and menu-bar panel are hidden from screen capture.").font(T.callout).foregroundStyle(P.ink2)
             }
             memorySection
-            Section(header: FormHeader("Permissions")) {
+            Section("Permissions") {
                 permissionRow("Screen Recording", perms.screen || state.hasRecentScreenFrame(at: Date())) {
                     PermissionsModel.open("Privacy_ScreenCapture")
                 }
@@ -379,7 +374,7 @@ struct SettingsView: View {
 
     var shortcuts: some View {
         Form {
-            Section(header: FormHeader("Keys")) {
+            Section("Keys") {
                 LabeledContent("Push to talk (hold)") {
                     ShortcutRecorder(current: state.companion.talk, others: [state.companion.stop, state.companion.open],
                                      clearable: false) { s in
@@ -405,7 +400,7 @@ struct SettingsView: View {
                 Text("Esc twice always stops everything and cannot be changed. Shortcuts macOS already uses (Spotlight, screenshots, app switching and others) are refused.")
                     .font(T.callout).foregroundStyle(P.ink2)
                 if state.companion.talk != .defaultTalk {
-                    Button("Restore ⌃Space") { state.companion.talk = .defaultTalk }.buttonStyle(LinkButton())
+                    Button("Restore ⌃Space") { state.companion.talk = .defaultTalk }.buttonStyle(.link)
                 }
             }
         }
@@ -415,7 +410,7 @@ struct SettingsView: View {
 
     var voice: some View {
         Form {
-            Section(header: FormHeader("Voice")) {
+            Section("Voice") {
                 Picker("Microphone", selection: Binding(get: { state.companion.microphoneUID ?? "" },
                                                         set: { state.companion.microphoneUID = $0.isEmpty ? nil : $0 })) {
                     Text("System default").tag("")
@@ -429,7 +424,7 @@ struct SettingsView: View {
                     .font(T.callout).foregroundStyle(P.ink2)
             }
             SpeechRecognitionSection(state: state)
-            Section(header: FormHeader("Spoken replies")) {
+            Section("Spoken replies") {
                 Toggle(isOn: $state.voiceOn) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Speak replies")
@@ -455,9 +450,9 @@ struct SettingsView: View {
                 HStack {
                     Text("Rate")
                     Spacer()
-                    Text("Slow").font(T.caption).foregroundStyle(P.ink3)
-                    Slider(value: $state.voiceRate, in: 0...1).frame(width: 150)
-                    Text("Fast").font(T.caption).foregroundStyle(P.ink3)
+                    Text("Slow").font(T.caption).foregroundStyle(P.ink2)
+                    Slider(value: $state.voiceRate, in: 0...1).labelsHidden().frame(width: 150)
+                    Text("Fast").font(T.caption).foregroundStyle(P.ink2)
                 }
                 .disabled(!state.voiceOn)
                 LabeledContent("Test") {
@@ -480,7 +475,7 @@ struct SettingsView: View {
     @State var launchNote: String?
 
     var startupSection: some View {
-        Section(header: FormHeader("Startup")) {
+        Section("Startup") {
             Toggle("Open Mac at login", isOn: Binding(get: { launchAtLogin }, set: { on in
                 state.loginItem.set(on)
                 launchAtLogin = state.loginItem.isOn
@@ -514,7 +509,7 @@ struct SettingsView: View {
     }
 
     var memorySection: some View {
-        Section(header: FormHeader("Memory")) {
+        Section("Memory") {
             Toggle(isOn: $state.companion.memoryEnabled) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Remember my recent tasks and preferences")
@@ -569,7 +564,7 @@ struct SettingsView: View {
                 }
             }
             if memoryContents.isEmpty {
-                Text("Nothing remembered yet.").font(T.callout).foregroundStyle(P.ink3)
+                Text("Nothing remembered yet.").font(T.callout).foregroundStyle(P.ink2)
             } else {
                 ForEach(memoryContents.preferences) { e in
                     LabeledContent("Preference") { Text(e.text).font(T.callout).lineLimit(2).textSelection(.enabled) }
@@ -599,9 +594,9 @@ struct SettingsView: View {
         Form {
             Section {
                 HStack(spacing: 12) {
-                    DropMark(size: 36)
+                    AppIconMark(size: 64)
                     VStack(alignment: .leading) {
-                        Text("Mac Bot").font(T.title)
+                        Text("Mac Bot").font(.title2.weight(.semibold))
                         Text("Version \(Mac.version). Open source, model-agnostic.").font(T.callout).foregroundStyle(P.ink2)
                     }
                 }

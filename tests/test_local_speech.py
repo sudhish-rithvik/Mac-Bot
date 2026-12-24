@@ -2,6 +2,7 @@
 
 import asyncio
 import array
+import dataclasses
 import hashlib
 import sys
 import types
@@ -218,6 +219,15 @@ def test_model_transcription_resamples_and_selects_supported_language(monkeypatc
         def __truediv__(self, value):
             return Samples(item / value for item in self)
 
+        def __sub__(self, value):
+            return Samples(item - value for item in self)
+
+        def mean(self):
+            return sum(self) / len(self)
+
+        def max(self):
+            return max(self)
+
     class Numpy:
         int16 = "int16"
         float32 = float
@@ -236,6 +246,10 @@ def test_model_transcription_resamples_and_selects_supported_language(monkeypatc
         def interp(at, _xp, _fp):
             return Samples([0] * len(at))
 
+        @staticmethod
+        def abs(values):
+            return Samples(abs(value) for value in values)
+
     monkeypatch.setitem(sys.modules, "numpy", Numpy)
 
     class Options:
@@ -252,10 +266,17 @@ def test_model_transcription_resamples_and_selects_supported_language(monkeypatc
     monkeypatch.setattr(speech, "model_dir", lambda _spec: tmp_path)
     instance = speech.Model("test:model")
     assert instance.transcribe(b"\x01\x00" * 1600, 8000, "es") == "recognized words"
-    assert calls[0][1] == {"sample_rate": speech.RATE, "language": "es"}
-    assert len(calls[0][0]) == 3200
-    assert instance.transcribe(b"\x00\x00" * 1600, 16000, "unsupported") == "recognized words"
-    assert calls[1][1]["language"] == "en"
+    # onnx-asr resamples the usual rates itself; only others are interpolated here.
+    assert calls[0][1] == {"sample_rate": 8000, "language": "es"}
+    assert len(calls[0][0]) == 1600
+    assert instance.transcribe(b"\x01\x00" * 1200, 12000) == "recognized words"
+    assert calls.pop()[1]["sample_rate"] == speech.RATE
+    assert instance.transcribe(b"\x00\x00" * 1600, 16000, "fr") == "recognized words"
+    assert calls[1][1]["language"] == "fr"  # Whisper knows more languages than a model's own list
+    canary = dataclasses.replace(speech.MODELS["test:model"], kind="nemo-conformer-aed")
+    monkeypatch.setitem(speech.MODELS, "test:model", canary)
+    assert instance.transcribe(b"\x00\x00" * 1600, 16000, "fr") == "recognized words"
+    assert calls[2][1]["language"] == "en"
     assert instance.transcribe(b"\x00\x00" * 100, 16000) == ""
     assert instance.np is Numpy
 
@@ -318,3 +339,11 @@ def test_cli_speech_model_status_dispatches(monkeypatch, capsys):
     assert cli.main(["speech-model", "status"]) == 0
     lines = capsys.readouterr().out.strip().splitlines()
     assert lines == [f"{spec} missing" for spec in speech.MODELS]
+
+
+def test_runaway_transcripts_are_not_requests():
+    assert speech.runaway("I'm just going to say " * 60)
+    assert not speech.runaway("stop stop stop")
+    assert not speech.runaway(
+        "Open Safari, search for flights to London next Friday, and then reply to the last email and say thank you."
+    )

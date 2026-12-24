@@ -79,8 +79,8 @@ struct ClaudePlanRow: View {
             HStack(spacing: 6) {
                 Image(systemName: state.claudeSignIn.usable ? "checkmark.circle.fill" : "info.circle")
                     .foregroundStyle(state.claudeSignIn.usable ? P.landed : P.ink3).font(.system(size: 11))
-                Text(state.claudeSignIn.summary).font(T.caption).foregroundStyle(P.ink3)
-                Button("Check again") { state.checkClaudePlan() }.buttonStyle(LinkButton())
+                Text(state.claudeSignIn.summary).font(T.caption).foregroundStyle(P.ink2)
+                Button("Check again") { state.checkClaudePlan() }.buttonStyle(.link)
             }
         }
         .onAppear { if state.claudeSignIn == .unchecked { state.checkClaudePlan() } }

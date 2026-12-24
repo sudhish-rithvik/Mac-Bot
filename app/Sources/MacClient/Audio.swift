@@ -31,6 +31,20 @@ public final class PCMConverter {
         guard err == nil, let p = out.int16ChannelData else { return [] }
         return Array(UnsafeBufferPointer(start: p[0], count: Int(out.frameLength)))
     }
+
+    /// The samples the resampler still holds back, at the end of a recording.
+    /// Resets the converter, so it can take a new recording.
+    public func drain() -> [Int16] {
+        defer { converter.reset() }
+        guard let out = AVAudioPCMBuffer(pcmFormat: Self.outputFormat, frameCapacity: 4_800) else { return [] }
+        var err: NSError?
+        converter.convert(to: out, error: &err) { _, status in
+            status.pointee = .endOfStream
+            return nil
+        }
+        guard err == nil, let p = out.int16ChannelData else { return [] }
+        return Array(UnsafeBufferPointer(start: p[0], count: Int(out.frameLength)))
+    }
 }
 
 /// Collects samples and emits fixed-size chunks (default 40 ms at 24 kHz).
@@ -175,6 +189,13 @@ public final class MicStreamer {
         engine.inputNode.removeTap(onBus: 0)
         engine.stop()
         running = false
+        flush()
+    }
+
+    /// Sends what the resampler and the chunker still hold: the end of the
+    /// last word. Public so tests can end a recording without a microphone.
+    public func flush() {
+        if let rest = converter?.drain() { for c in chunker.push(rest) { onChunk?(c) } }
         if let tail = chunker.flush() { onChunk?(tail) }
     }
 

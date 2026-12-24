@@ -28,9 +28,7 @@ class StubProcess:
 
 
 def make_bench(tmp_path):
-    return bench_live.Bench(
-        Config(), mac_bot=tmp_path / "mac_bot", fixture=tmp_path / "fixture", out_dir=tmp_path
-    )
+    return bench_live.Bench(Config(), mac_bot=tmp_path / "mac_bot", fixture=tmp_path / "fixture", out_dir=tmp_path)
 
 
 def test_calibration_uses_target_crop_only_for_scripts(monkeypatch, tmp_path):

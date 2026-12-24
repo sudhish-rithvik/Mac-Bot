@@ -118,8 +118,8 @@ struct ChatGPTPlanRow: View {
             HStack(spacing: 6) {
                 Image(systemName: state.chatgptSignIn.usable ? "checkmark.circle.fill" : "info.circle")
                     .foregroundStyle(state.chatgptSignIn.usable ? P.landed : P.ink3).font(.system(size: 11))
-                Text(state.chatgptSignIn.summary).font(T.caption).foregroundStyle(P.ink3)
-                Button("Check again") { state.checkChatGPTPlan() }.buttonStyle(LinkButton())
+                Text(state.chatgptSignIn.summary).font(T.caption).foregroundStyle(P.ink2)
+                Button("Check again") { state.checkChatGPTPlan() }.buttonStyle(.link)
             }
         }
         .onAppear { if state.chatgptSignIn == .unchecked { state.checkChatGPTPlan() } }

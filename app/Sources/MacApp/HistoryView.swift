@@ -1,8 +1,9 @@
+import AppKit
 import MacClient
 import SwiftUI
 
 /// History: tasks by day, each action with its six clocks
-/// (See, Send, Think, Act, App, Check). 780 x 520.
+/// (See, Send, Think, Act, App, Check).
 struct HistoryView: View {
     @ObservedObject var state: AppState
     @State var selection: String?
@@ -44,15 +45,15 @@ struct HistoryView: View {
             .navigationSplitViewColumnWidth(min: 220, ideal: 260, max: 320)
         } detail: {
             if let t = Self.detailTask(from: state.tasks, matching: query, selection: selection) {
-                detail(t)
+                detail(t).toolbar { taskButtons(t) }
             } else {
                 ContentUnavailableView(query.isEmpty ? "No tasks yet" : "No matching tasks",
                                        systemImage: query.isEmpty ? "clock" : "magnifyingglass",
                                        description: Text(query.isEmpty ? "Tasks you ask Mac to complete will appear here." : "Try a different search."))
             }
         }
-        .tint(P.canopy)
-        .frame(minWidth: 800, idealWidth: 900, minHeight: 560, idealHeight: 640)
+        .navigationTitle("History")
+        .frame(minWidth: 860, idealWidth: 920, minHeight: 520, idealHeight: 620)
         .onAppear {
             if selection == nil { selection = Self.detailTask(from: state.tasks, matching: query, selection: nil)?.id }
         }
@@ -62,53 +63,63 @@ struct HistoryView: View {
         HStack(spacing: 8) {
             StepGlyph(status: t.state == "active" ? .active : t.landed ? .done : .failed)
             VStack(alignment: .leading, spacing: 1) {
-                Text(t.title).font(T.body).lineLimit(1)
-                Text(t.started.formatted(date: .omitted, time: .shortened)).font(T.caption).foregroundStyle(P.ink3)
+                Text(t.title).lineLimit(1)
+                Text(t.started.formatted(date: .omitted, time: .shortened)).font(T.caption).foregroundStyle(.secondary)
             }
             Spacer()
-            Text(formatDuration(t.duration)).font(T.mono.monospacedDigit()).foregroundStyle(P.ink3)
+            Text(formatDuration(t.duration)).font(T.caption.monospacedDigit()).foregroundStyle(.secondary)
         }
-        .frame(height: 34)
+        .padding(.vertical, 2)
         .accessibilityElement(children: .combine)
+    }
+
+    @ToolbarContentBuilder func taskButtons(_ t: TaskRecord) -> some ToolbarContent {
+        ToolbarItemGroup(placement: .primaryAction) {
+            Button {
+                state.mode = .dryRun
+                state.ask(t.title, replay: true)  // never remembered: the title may be model text
+            } label: { Label("Replay in Dry-run", systemImage: "arrow.counterclockwise") }
+                .help("Replay in Dry-run")
+            Button {
+                let log = t.steps.map { "\($0.line)\t\(String(format: "%.2f s", $0.totalMs / 1000))" }.joined(separator: "\n")
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString(log, forType: .string)
+            } label: { Label("Copy log", systemImage: "doc.on.doc") }
+                .help("Copy log")
+        }
     }
 
     func detail(_ t: TaskRecord) -> some View {
         let scale = max(1, t.steps.map(\.totalMs).max() ?? 1)
         let waited = t.steps.compactMap(\.waitedMs).reduce(0, +)
         return ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 16) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(t.title).font(T.title).foregroundStyle(P.ink)
-                    Text(meta(t, waited: waited)).font(T.caption).foregroundStyle(P.ink2)
+                    Text(t.title).font(T.title).textSelection(.enabled)
+                    Text(meta(t, waited: waited)).font(T.callout).foregroundStyle(.secondary)
                 }
                 if !t.notes.isEmpty {
-                    Text(t.notes.joined(separator: " ")).font(T.body).foregroundStyle(P.ink2)
-                        .padding(12).frame(maxWidth: .infinity, alignment: .leading)
-                        .background(RoundedRectangle(cornerRadius: Theme.Radius.card).fill(P.surfaceSunken))
-                }
-                legend
-                VStack(spacing: 0) {
-                    ForEach(Array(t.steps.enumerated()), id: \.1.id) { i, s in
-                        actionRow(i + 1, s, scale: scale)
-                        if i < t.steps.count - 1 { Divider().overlay(P.hairline) }
+                    GroupBox("Notes") {
+                        Text(t.notes.joined(separator: " ")).textSelection(.enabled)
+                            .padding(4).frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }
-                HStack(spacing: 8) {
-                    Button("Replay in Dry-run") {
-                        state.mode = .dryRun
-                        state.ask(t.title, replay: true)  // never remembered: the title may be model text
-                    }.buttonStyle(SecondaryButton())
-                    Button("Copy log") {
-                        let log = t.steps.map { "\($0.line)\t\(String(format: "%.2f s", $0.totalMs / 1000))" }.joined(separator: "\n")
-                        NSPasteboard.general.clearContents()
-                        NSPasteboard.general.setString(log, forType: .string)
-                    }.buttonStyle(SecondaryButton())
+                if !t.steps.isEmpty {
+                    GroupBox("Actions") {
+                        VStack(spacing: 0) {
+                            ForEach(Array(t.steps.enumerated()), id: \.1.id) { i, s in
+                                actionRow(i + 1, s, scale: scale)
+                                Divider()
+                            }
+                            legend.padding(.top, 8)
+                        }
+                        .padding(4)
+                    }
                 }
             }
             .padding(20)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .background(P.surface)
     }
 
     func meta(_ t: TaskRecord, waited: Double) -> String {
@@ -121,7 +132,7 @@ struct HistoryView: View {
     }
 
     static let clockNames = ["See", "Send", "Think", "Act", "App", "Check"]
-    static let clockColors: [Color] = [P.ink3, P.ink3.opacity(0.5), P.canopy, P.canopyHi.opacity(0.6), P.sky, P.sky.opacity(0.45)]
+    static let clockColors: [Color] = [.gray, .gray.opacity(0.5), .blue, .cyan, .purple, .green]
 
     var legend: some View {
         HStack(spacing: 12) {
@@ -141,15 +152,15 @@ struct HistoryView: View {
 
     func actionRow(_ n: Int, _ s: Step, scale: Double) -> some View {
         let values = [s.see, s.send, s.think, s.act, s.app, s.check].map { $0 ?? 0 }
-        let width: Double = 230
+        let width: Double = 200
         return HStack(spacing: 10) {
-            Text("\(n)").font(T.mono).foregroundStyle(P.ink3).frame(width: 16, alignment: .leading)
+            Text("\(n)").font(T.mono).foregroundStyle(P.ink2).frame(width: 16, alignment: .leading)
             VStack(alignment: .leading, spacing: 2) {
                 Text(s.line).font(T.mono).foregroundStyle(P.ink).lineLimit(1)
-                Text(s.text).font(T.caption).foregroundStyle(P.ink3).lineLimit(1)
+                Text(s.text).font(T.caption).foregroundStyle(P.ink2).lineLimit(1)
             }
             .frame(width: 170, alignment: .leading)
-            Image(systemName: s.ok ? "checkmark" : "xmark").font(.system(size: 9, weight: .bold)).foregroundStyle(s.ok ? P.canopy : P.cutaway)
+            Image(systemName: s.ok ? "checkmark" : "xmark").font(.system(size: 9, weight: .bold)).foregroundStyle(s.ok ? P.landed : P.cutaway)
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 1) {
                     ForEach(0..<6) { i in
@@ -169,7 +180,7 @@ struct HistoryView: View {
                 }
                 .frame(width: width, height: 10, alignment: .leading)
                 if let waited = s.waitedMs, waited > 0 {
-                    Text(String(format: "waited %.1f s for you", waited / 1000)).font(.system(size: 9.5)).foregroundStyle(P.hold)
+                    Text(String(format: "waited %.1f s for you", waited / 1000)).font(T.caption).foregroundStyle(P.ink2)
                 }
             }
             .help(zip(Self.clockNames, values).map { "\($0) \(Int($1)) ms" }.joined(separator: "  "))
@@ -183,7 +194,7 @@ struct HistoryView: View {
     }
 }
 
-/// Amber diagonal stripes for time spent waiting on a confirmation.
+/// Orange diagonal stripes for time spent waiting on a confirmation.
 struct Hatch: View {
     var body: some View {
         Canvas { ctx, size in

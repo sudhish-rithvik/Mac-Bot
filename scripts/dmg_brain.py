@@ -550,10 +550,7 @@ def plan(env: dict[str, str]) -> dict:
     """
     identity = env.get("MAC_BOT_SIGN_ID", "").strip()
     profile = env.get("MAC_BOT_NOTARY_PROFILE", "").strip()
-    key = [
-        env.get(k, "").strip()
-        for k in ("MAC_BOT_NOTARY_KEY", "MAC_BOT_NOTARY_KEY_ID", "MAC_BOT_NOTARY_ISSUER")
-    ]
+    key = [env.get(k, "").strip() for k in ("MAC_BOT_NOTARY_KEY", "MAC_BOT_NOTARY_KEY_ID", "MAC_BOT_NOTARY_ISSUER")]
     notary: list[str] = []
     missing: list[str] = []
     if profile:
@@ -564,9 +561,7 @@ def plan(env: dict[str, str]) -> dict:
         names = ("MAC_BOT_NOTARY_KEY", "MAC_BOT_NOTARY_KEY_ID", "MAC_BOT_NOTARY_ISSUER")
         missing = [n for n, v in zip(names, key) if not v]
     else:
-        missing = [
-            "MAC_BOT_NOTARY_PROFILE (or MAC_BOT_NOTARY_KEY, MAC_BOT_NOTARY_KEY_ID, MAC_BOT_NOTARY_ISSUER)"
-        ]
+        missing = ["MAC_BOT_NOTARY_PROFILE (or MAC_BOT_NOTARY_KEY, MAC_BOT_NOTARY_KEY_ID, MAC_BOT_NOTARY_ISSUER)"]
     if not identity:
         return {
             "mode": "adhoc",

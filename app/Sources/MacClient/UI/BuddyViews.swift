@@ -1,50 +1,63 @@
 import SwiftUI
 
-/// The Drop: a circle (r 9, centre 16,16 in a 28 pt box) with a tangent point
-/// at (3, 3), which is the hotspot.
-public struct DropShape: Shape {
+/// The cursor's outline: a classic Mac arrow whose point is at `Theme.Buddy.tip`.
+/// Drawn in the 48 pt cursor box and scaled to `rect`.
+public struct CursorShape: Shape {
     public init() {}
+    /// From the point, in points at full size.
+    static let outline: [CGPoint] = [
+        CGPoint(x: 0, y: 0), CGPoint(x: 0, y: 33), CGPoint(x: 7.8, y: 26), CGPoint(x: 12.8, y: 37.6),
+        CGPoint(x: 18.4, y: 35.2), CGPoint(x: 13.4, y: 23.8), CGPoint(x: 24, y: 23.8),
+    ]
     public func path(in rect: CGRect) -> Path {
-        let k = rect.width / 28
-        func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: rect.minX + x * k, y: rect.minY + y * k) }
+        let k = rect.width / Theme.Buddy.size, tip = Theme.Buddy.tip
         var path = Path()
-        path.move(to: p(3, 3))
-        path.addLine(to: p(18.43, 7.34))
-        let c = p(16, 16)
-        let a0 = atan2(7.34 - 16, 18.43 - 16)
-        let a1 = atan2(18.43 - 16, 7.34 - 16)
-        path.addArc(center: c, radius: 9 * k, startAngle: .radians(a0), endAngle: .radians(a1), clockwise: false)
+        path.addLines(Self.outline.map { CGPoint(x: rect.minX + (tip.x + $0.x) * k, y: rect.minY + (tip.y + $0.y) * k) })
         path.closeSubpath()
         return path
     }
 }
 
-/// Inner glyph: pause bars, check or "!".
-struct BuddyGlyph: View {
+/// A round badge at the arrow's tail, like the ones macOS adds to its own
+/// pointer (the green plus while copying): what the task is doing now.
+struct CursorBadge: View {
     let state: BuddyState
+    let time: Double
+    static let center = CGPoint(x: 35, y: 34)
+
+    var symbol: String? {
+        switch state {
+        case .paused, .waiting: return "pause.fill"
+        case .error: return "exclamationmark"
+        case .done: return "checkmark"
+        default: return nil
+        }
+    }
+
     var body: some View {
         Group {
-            switch state {
-            case .paused, .waiting:
-                HStack(spacing: 2.2) {
-                    RoundedRectangle(cornerRadius: 0.8).frame(width: 2.2, height: 7)
-                    RoundedRectangle(cornerRadius: 0.8).frame(width: 2.2, height: 7)
+            if state == .thinking {
+                ZStack {
+                    Circle().fill(Theme.Palette.surface)
+                    Circle().stroke(Theme.Palette.accent.opacity(0.25), lineWidth: 2.5).padding(3.5)
+                    Circle().trim(from: 0, to: 0.3)
+                        .stroke(Theme.Palette.accent, style: StrokeStyle(lineWidth: 2.5, lineCap: .round)).padding(3.5)
+                        .rotationEffect(.degrees(Theme.Motion.reduce ? -90 : time.truncatingRemainder(dividingBy: 1) * 360))
                 }
-            case .error:
-                Text("!").font(.system(size: 10, weight: .heavy))
-            case .done:
-                Image(systemName: "checkmark").font(.system(size: 7.5, weight: .heavy))
-            default:
-                EmptyView()
+            } else if let symbol {
+                Image(systemName: symbol).font(.system(size: 9, weight: .heavy)).foregroundStyle(.white)
+                    .frame(width: 18, height: 18)
+                    .background(Circle().fill(state.dot))
+                    .overlay(Circle().stroke(.white, lineWidth: 1.5))
             }
         }
-        .foregroundStyle(.white)
-        .position(x: 16, y: 16)
+        .frame(width: 18, height: 18)
+        .position(Self.center)
         .transition(.scale.combined(with: .opacity))
     }
 }
 
-/// The companion body with its state effects. 28 x 28, tip at (3, 3).
+/// The large arrow cursor with its state effects. 48 x 48, point at `Theme.Buddy.tip`.
 public struct BuddyView: View {
     public let state: BuddyState
     public var micLevel: Double = 0
@@ -60,84 +73,50 @@ public struct BuddyView: View {
         self.burst = burst
     }
 
-    var glow: (Color, CGFloat, CGFloat) {
-        switch state {
-        case .waiting, .paused: return (Theme.Palette.hold.opacity(0.45), 7, 4)
-        case .error: return (Theme.Palette.cutaway.opacity(0.4), 6, 4)
-        case .working: return (Theme.Palette.canopy.opacity(0.55), 10, 6)
-        default: return (Theme.Palette.canopy.opacity(0.40), 6, 4)
-        }
+    /// The arrow's point as an anchor: scaling and tilting never move it off its target.
+    public static let hotspot = UnitPoint(x: Theme.Buddy.tip.x / Theme.Buddy.size, y: Theme.Buddy.tip.y / Theme.Buddy.size)
+
+    /// Where the view's centre goes so that its point is at `p`.
+    public static func center(pointingAt p: CGPoint) -> CGPoint {
+        CGPoint(x: p.x - Theme.Buddy.tip.x + Theme.Buddy.size / 2, y: p.y - Theme.Buddy.tip.y + Theme.Buddy.size / 2)
+    }
+
+    func ring(_ color: Color, width: CGFloat, scale: Double, opacity: Double) -> some View {
+        Circle().stroke(color, lineWidth: width).frame(width: 28, height: 28)
+            .scaleEffect(scale).opacity(opacity).position(Theme.Buddy.tip)
     }
 
     public var body: some View {
         let reduce = Theme.Motion.reduce
+        let round = { (w: CGFloat) in StrokeStyle(lineWidth: w, lineCap: .round, lineJoin: .round) }
         ZStack {
+            // Your voice, and a finished task, ripple out from the point.
             if state == .listening {
-                let lv = micLevel
-                Circle().stroke(Theme.Palette.canopy, lineWidth: 1.6)
-                    .frame(width: 22, height: 22)
-                    .scaleEffect(reduce ? 1.3 : 1 + lv * 0.9)
-                    .opacity(reduce ? 0.2 + lv * 0.5 : 0.55)
-                    .position(x: 16, y: 16)
-                if !reduce {
-                    Circle().stroke(Theme.Palette.canopy, lineWidth: 1.2)
-                        .frame(width: 22, height: 22)
-                        .scaleEffect(1.3 + lv * 1.3)
-                        .opacity(0.22)
-                        .position(x: 16, y: 16)
-                }
+                ring(Theme.Palette.accent, width: 2, scale: reduce ? 1.2 : 0.8 + micLevel * 0.8, opacity: reduce ? 0.2 + micLevel * 0.5 : 0.6)
+                if !reduce { ring(Theme.Palette.accent, width: 1.5, scale: 1.1 + micLevel * 1.2, opacity: 0.25) }
             }
             if let b = burst, b < 0.6 {
-                Circle().stroke(Theme.Palette.landed, lineWidth: 2)
-                    .frame(width: 22, height: 22)
-                    .scaleEffect(0.6 + 1.6 * (b / 0.6))
-                    .opacity(0.5 * (1 - b / 0.6))
-                    .position(x: 16, y: 16)
+                ring(Theme.Palette.landed, width: 2.5, scale: 0.5 + 1.5 * (b / 0.6), opacity: 0.6 * (1 - b / 0.6))
             }
-            // Two stacked fills so state colour crossfades instead of interpolating gradients.
-            DropShape().fill(Theme.Gradient.body(for: .idle)).opacity(state.usesCanopy ? 1 : 0)
-            DropShape().fill(Theme.Gradient.body(for: state)).opacity(state.usesCanopy ? 0 : 1)
-            if state == .thinking {
-                ShimmerBand(time: time).frame(width: 28, height: 28).clipped().mask(DropShape())
+            ZStack {
+                // Round-joined strokes under the fill round the corners.
+                if Theme.Accessibility.increaseContrast { CursorShape().stroke(.black, style: round(8)) }
+                CursorShape().stroke(.white, style: round(5.5))
+                CursorShape().stroke(Theme.Palette.accent, style: round(1.5))
+                CursorShape().fill(Theme.Palette.accent)
             }
-            Ellipse().fill(.white.opacity(0.35)).frame(width: 9, height: 6)
-                .rotationEffect(.degrees(-45)).position(x: 12.5, y: 12.5)
-            if Theme.Accessibility.increaseContrast {
-                DropShape().stroke(Theme.Palette.ink.opacity(0.6), lineWidth: 2.6)
-            }
-            DropShape().stroke(.white.opacity(0.95), lineWidth: 1.6)
-            BuddyGlyph(state: state)
+            .compositingGroup()
+            .shadow(color: .black.opacity(0.30), radius: 3, y: 2)
+            CursorBadge(state: state, time: time)
         }
-        .frame(width: 28, height: 28)
-        .compositingGroup()
-        .shadow(color: glow.0, radius: glow.1, y: glow.2)
-        .scaleEffect(1 + 0.035 * breath, anchor: UnitPoint(x: 16 / 28, y: 16 / 28))
-        .offset(y: -1.5 * breath)
+        .frame(width: Theme.Buddy.size, height: Theme.Buddy.size)
+        .scaleEffect(1 + 0.03 * breath, anchor: Self.hotspot)
         .animation(.easeInOut(duration: Theme.Duration.fast), value: state)
         .accessibilityHidden(true)
     }
 }
 
-extension BuddyState {
-    var usesCanopy: Bool { !(self == .waiting || self == .paused || self == .error) }
-}
-
-/// A light band sweeping across at 115 degrees every 1.1 s.
-struct ShimmerBand: View {
-    let time: Double
-    var body: some View {
-        let phase: Double = time.truncatingRemainder(dividingBy: 1.1) / 1.1
-        let colors: [Color] = [Color.clear, Color.white.opacity(0.8), Theme.Palette.sky.opacity(0.5), Color.clear]
-        let x: CGFloat = -24 + 48 * CGFloat(phase)
-        return LinearGradient(colors: colors, startPoint: .leading, endPoint: .trailing)
-            .frame(width: 14, height: 48)
-            .rotationEffect(.degrees(25))
-            .offset(x: x)
-            .frame(width: 28, height: 28)
-    }
-}
-
-/// Capsule under the buddy: state dot, word, stop button.
+/// Capsule under the cursor: state dot, word, stop button.
 public struct LabelPill: View {
     public let state: BuddyState
     public let text: String
@@ -225,12 +204,12 @@ public struct ConfirmPill: View {
             .frame(width: 22, height: 22)
             Text(summary).font(Theme.Typography.label).foregroundStyle(Theme.Palette.ink).lineLimit(1)
             Text("in \(secs) s").font(Theme.Typography.callout.monospacedDigit()).foregroundStyle(Theme.Palette.ink2)
-            Rectangle().fill(Theme.Palette.hairlineStrong).frame(width: 0.5, height: 18)
+            Rectangle().fill(Theme.Palette.hairline).frame(width: 0.5, height: 18)
             Button("Cancel", action: onCancel)
                 .buttonStyle(PillTextButton(color: Theme.Palette.ink, filled: true))
                 .keyboardShortcut(.cancelAction)
             Button("Now", action: onApprove)
-                .buttonStyle(PillTextButton(color: Theme.Palette.canopy, filled: false))
+                .buttonStyle(PillTextButton(color: Theme.Palette.accent, filled: false))
                 .keyboardShortcut(.defaultAction)
         }
         .padding(.leading, 6)
@@ -259,7 +238,7 @@ struct PillTextButton: ButtonStyle {
     }
 }
 
-/// Rounded bubble with a tail toward the buddy.
+/// Rounded bubble with a tail toward the cursor.
 public struct BubbleShape: Shape {
     public var tailOnLeft: Bool
     public func path(in r: CGRect) -> Path {
@@ -292,7 +271,7 @@ public struct SpeechBubble: View {
                 .font(Theme.Typography.bubble)
                 .foregroundStyle(bubble.style == .transcript ? Theme.Palette.ink2 : Theme.Palette.ink)
             if bubble.style == .transcript {
-                Rectangle().fill(Theme.Palette.canopy).frame(width: 1.5, height: 15)
+                Rectangle().fill(Theme.Palette.accent).frame(width: 1.5, height: 15)
                     .opacity(time.truncatingRemainder(dividingBy: 1) < 0.5 ? 1 : 0)
             }
         }

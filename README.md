@@ -109,7 +109,7 @@ To select a downloaded model for Windows microphone input, run the packaged brai
 
 On macOS and Linux, use the `mac speech-model` command instead. Windows also includes a desktop task window from the Start menu; the command-line client and speech-model command remain available for scripts and PowerShell.
 
-Available models are `parakeet:v3`, `canary:180m-flash`, `whisper:small` and `whisper:turbo`. Downloads range from about 250 MB to 1.1 GB. Files are saved under `~/.mac_bot/models` on Windows and Linux, or `~/Library/Application Support/Mac/models` on macOS. Each file is checked against a pinned SHA-256 hash before it is accepted. After download, transcription runs locally and does not send audio to a speech provider.
+Available models are `whisper:tiny`, `parakeet:v3`, `canary:180m-flash`, `whisper:small` and `whisper:turbo`. Downloads range from about 42 MB to 1.1 GB. `whisper:tiny` is the smallest and mishears short commands often; use `parakeet:v3` for English. Files are saved under `~/.mac_bot/models` on Windows and Linux, or `~/Library/Application Support/Mac/models` on macOS. Each file is checked against a pinned SHA-256 hash before it is accepted. After download, transcription runs locally and does not send audio to a speech provider.
 
 The on-device runtime requires Python 3.12 or 3.13. A source install needs the `local-stt` extra; the macOS DMG includes it. A source install can add it with `pip install -e ".[local-stt]"`. Cloud speech remains selected until you choose an installed local model in Settings.
 

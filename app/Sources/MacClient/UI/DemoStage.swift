@@ -1,8 +1,8 @@
 import AppKit
 import SwiftUI
 
-/// A self-contained backdrop for overlay demos and screenshots: an Altitude
-/// sky with a small search card, so captures never include the user's own
+/// A self-contained backdrop for overlay demos and screenshots: a plain
+/// desktop colour with a small search card, so captures never include the user's own
 /// windows. Used by `mac-client overlay-demo` and the app's onboarding preview.
 public struct DemoStageView: View {
     @ObservedObject var card: DemoCard
@@ -10,7 +10,7 @@ public struct DemoStageView: View {
 
     public var body: some View {
         ZStack {
-            Theme.Gradient.altitude
+            Color(nsColor: .underPageBackgroundColor)
             VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 6) {
                     Circle().fill(Color(nsColor: NSColor(hex: 0xFF5F57))).frame(width: 11, height: 11)
@@ -63,11 +63,11 @@ public struct BuddySheetView: View {
     let states: [(BuddyState, String, String)] = [
         (.idle, "Idle", "Follows your cursor"),
         (.listening, "Listening", "Rings follow your voice"),
-        (.thinking, "Thinking", "A light shimmer"),
-        (.working, "Working", "Flies, leaves a trail"),
-        (.paused, "Paused", "Amber and still"),
-        (.error, "Can't find Search", "One shake, plain words"),
-        (.done, "Done", "Landed, verified"),
+        (.thinking, "Thinking", "A spinner at the tail"),
+        (.working, "Working", "Moves, leaves a trail"),
+        (.paused, "Paused", "Pause badge"),
+        (.error, "Can't find Search", "Shakes once"),
+        (.done, "Done", "Green check"),
     ]
 
     public var body: some View {
@@ -80,8 +80,7 @@ public struct BuddySheetView: View {
                             Theme.Palette.surfaceSunken
                             VStack(spacing: 14) {
                                 BuddyView(state: s.0, micLevel: 0.45 + 0.35 * sin(t * 5), time: t, breath: 0)
-                                    .scaleEffect(1.6)
-                                    .frame(width: 48, height: 48)
+                                    .frame(width: 60, height: 56)
                                 if s.0 != .idle {
                                     LabelPill(state: s.0, text: s.1, time: t, onStop: {})
                                 } else {
@@ -89,7 +88,7 @@ public struct BuddySheetView: View {
                                 }
                             }
                         }
-                        .frame(height: 120)
+                        .frame(height: 140)
                         VStack(alignment: .leading, spacing: 3) {
                             Text(s.0 == .error ? "Error" : s.1).font(Theme.Typography.headline).foregroundStyle(Theme.Palette.ink)
                             Text(s.2).font(Theme.Typography.callout).foregroundStyle(Theme.Palette.ink2)

@@ -4,7 +4,8 @@ import MacCore
 import SwiftUI
 
 /// First run: seven screens, one idea each (MacCore `OnboardingFlow`
-/// holds the order and the gates). 720 x 660, hidden title bar.
+/// holds the order and the gates). Laid out like a macOS setup assistant:
+/// a symbol, a title, system controls, and Back and Continue along the bottom.
 ///
 /// Gates kept from before: nothing is captured or sent before the disclosure
 /// is accepted for everyone who would receive data (`AppState.connect()`
@@ -25,16 +26,12 @@ struct OnboardingView: View {
     @State var launchNote: String?
     @State var welcomePreview = false
     @Environment(\.accessibilityReduceMotion) var reduceMotion
-    @Environment(\.colorScheme) var scheme
     @Environment(\.onboardingStatic) var isStatic
-    @ScaledMetric(relativeTo: .largeTitle) var titleSize: CGFloat = 32
-    @ScaledMetric(relativeTo: .title3) var subtitleSize: CGFloat = 16
     /// Screenshots only: Accessibility, Screen Recording, Microphone as shown.
     var previewGrants: [Bool]?
     var finish: () -> Void
 
-    static let size = CGSize(width: 720, height: 700)
-    static let heroHeight: CGFloat = 168
+    static let size = CGSize(width: 680, height: 680)
 
     init(state: AppState, flow: OnboardingFlow = OnboardingFlow(), guide: GuidePhase = .idle,
          previewGrants: [Bool]? = nil, finish: @escaping () -> Void = {}) {
@@ -49,7 +46,6 @@ struct OnboardingView: View {
 
     var body: some View {
         ZStack {
-            OB.surface
             Group {
                 if flow.step == .welcome { welcome } else { stepPage }
             }
@@ -57,7 +53,6 @@ struct OnboardingView: View {
             .transition(pageTransition)
         }
         .frame(width: Self.size.width, height: Self.size.height)
-        .ignoresSafeArea()
         .onAppear {
             perms.poll()
             mic.refresh()
@@ -141,156 +136,135 @@ struct OnboardingView: View {
     // MARK: - Layout
 
     var welcome: some View {
-        ZStack {
-            OB.sky(scheme)
+        VStack(spacing: 0) {
+            Spacer(minLength: 0)
             if welcomePreview {
                 PracticeStage(phase: guide).accessibilityHidden(true)
-                    .offset(y: -120)
             } else {
-                WelcomeArt(reduceMotion: reduceMotion || isStatic).accessibilityHidden(true)
+                AppIconMark(size: 112)
             }
-            VStack(spacing: 0) {
-                Spacer(minLength: 0)
-                Text("Mac Bot")
-                    .font(.system(size: titleSize * 1.75, weight: .bold)).tracking(-1.5)
-                    .foregroundStyle(OB.heroInk)
-                    .obLabel("Mac Bot")
-                    .accessibilityAddTraits(.isHeader)
-                Text(welcomePreview
-                     ? "A scripted preview, on a practice screen.\nNo permissions, capture, model or network."
-                     : "Say what you want done.\nMac sees your screen and does it.")
-                    .font(.system(size: subtitleSize * 1.35, weight: .medium))
-                    .multilineTextAlignment(.center)
-                    .foregroundStyle(OB.heroInk)
-                    .padding(.top, 10)
-                    .fixedSize(horizontal: false, vertical: true)
-                if welcomePreview {
-                    Text("Preview: \(guide.caption)")
-                        .font(.system(.callout, weight: .medium)).foregroundStyle(OB.heroInk)
-                        .obLabel("Preview: \(guide.caption)")
-                        .padding(.top, 14)
-                    HStack(spacing: 18) {
-                        Button(guide == .done ? "Play again" : "Run preview") { runGuide(speakWhenDone: false) }
-                            .buttonStyle(OBPrimaryButton())
-                            .disabled(guide.running)
-                            .obControl(guide == .done ? "Play preview again" : "Run no-permission preview",
-                                       hint: "Plays a scripted practice on a built-in screen. No permission, capture, model or network is used.")
-                        Button("Back to welcome", action: closeWelcomePreview)
-                            .buttonStyle(OBTextButton())
-                            .obControl("Back to welcome", hint: "Returns to setup without changing settings or asking for permissions")
-                    }
-                    .padding(.top, 18)
-                } else {
-                    Button(primaryTitle) { primary() }
-                        .buttonStyle(OBPrimaryButton())
-                        .keyboardShortcut(.defaultAction)
-                        .obControl(primaryTitle, hint: "Starts setup: six short steps. Return also does this.")
-                        .padding(.top, 28)
-                    Button("Preview without permissions", action: showWelcomePreview)
-                        .buttonStyle(OBTextButton(accent: true))
-                        .obControl("Preview without permissions",
-                                   hint: "Shows a scripted practice on a built-in screen. No permissions, screen capture, model or network.")
-                        .padding(.top, 6)
+            Text("Mac Bot")
+                .font(.largeTitle.bold())
+                .obLabel("Mac Bot")
+                .accessibilityAddTraits(.isHeader)
+                .padding(.top, 20)
+            Text(welcomePreview
+                 ? "A scripted preview, on a practice screen.\nNo permissions, capture, model or network."
+                 : "Say what you want done.\nMac sees your screen and does it.")
+                .font(.title3)
+                .multilineTextAlignment(.center)
+                .foregroundStyle(OB.ink2)
+                .padding(.top, 6)
+                .fixedSize(horizontal: false, vertical: true)
+            if welcomePreview {
+                Text("Preview: \(guide.caption)")
+                    .obLabel("Preview: \(guide.caption)")
+                    .padding(.top, 20)
+                HStack(spacing: 12) {
+                    Button("Back to welcome", action: closeWelcomePreview)
+                        .obControl("Back to welcome", hint: "Returns to setup without changing settings or asking for permissions")
+                    Button(guide == .done ? "Play again" : "Run preview") { runGuide(speakWhenDone: false) }
+                        .buttonStyle(.borderedProminent)
+                        .disabled(guide.running)
+                        .obControl(guide == .done ? "Play preview again" : "Run no-permission preview",
+                                   hint: "Plays a scripted practice on a built-in screen. No permission, capture, model or network is used.")
                 }
-                Spacer(minLength: 0)
-                Text(welcomePreview ? "This practice stays inside the preview window." : "Six short steps. Change anything later in Settings.")
-                    .font(.system(.callout, weight: .medium)).foregroundStyle(OB.heroInk)
-                    .padding(.bottom, 26)
+                .controlSize(.large)
+                .padding(.top, 16)
+            } else {
+                Button { primary() } label: { Text(primaryTitle).frame(minWidth: 160) }
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.large)
+                    .keyboardShortcut(.defaultAction)
+                    .obControl(primaryTitle, hint: "Starts setup: six short steps. Return also does this.")
+                    .padding(.top, 32)
+                Button("Preview without permissions", action: showWelcomePreview)
+                    .buttonStyle(.link)
+                    .obControl("Preview without permissions",
+                               hint: "Shows a scripted practice on a built-in screen. No permissions, screen capture, model or network.")
+                    .padding(.top, 12)
             }
-            .padding(.horizontal, 48)
-            .padding(.top, 150)
+            Spacer(minLength: 0)
+            Text(welcomePreview ? "This practice stays inside the preview window." : "Six short steps. Change anything later in Settings.")
+                .font(.callout).foregroundStyle(OB.ink2)
+                .padding(.bottom, 24)
         }
+        .padding(.horizontal, 40)
+        .frame(maxWidth: .infinity)
     }
-
-    /// The model page carries the most; its sky band is shorter.
-    var heroHeight: CGFloat { flow.step == .model ? 124 : Self.heroHeight }
 
     var stepPage: some View {
         VStack(spacing: 0) {
-            hero.frame(height: heroHeight).frame(maxWidth: .infinity).clipped().accessibilityHidden(true)
-            progress.padding(.horizontal, 40).padding(.top, 16)
-            scrolling {
-                VStack(alignment: .leading, spacing: 0) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 20) {
                     header
-                    stepBody.padding(.top, 16)
+                    stepBody
                 }
                 .padding(.horizontal, 40)
-                .padding(.top, 12)
-                .padding(.bottom, 12)
+                .padding(.top, 8)
+                .padding(.bottom, 20)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
-            Rectangle().fill(OB.line).frame(height: 1).accessibilityHidden(true)
-            footer.padding(.horizontal, 40).padding(.vertical, 14)
-        }
-    }
-
-    /// A ScrollView in the app (large text never clips); plain in the PNG
-    /// renderer, which cannot draw AppKit-backed views.
-    @ViewBuilder func scrolling<C: View>(@ViewBuilder _ content: () -> C) -> some View {
-        if isStatic {
-            content().frame(minHeight: 0, maxHeight: .infinity, alignment: .top).clipped()
-        } else {
-            ScrollView { content() }.frame(maxHeight: .infinity)
+            .scrollBounceBehavior(.basedOnSize)
+            Divider()
+            footer.padding(.horizontal, 20).padding(.vertical, 14)
         }
     }
 
     var progress: some View {
-        HStack(spacing: 12) {
-            HStack(spacing: 5) {
-                ForEach(OnboardingStep.allCases.dropFirst(), id: \.self) { s in
-                    Capsule()
-                        .fill(s <= flow.step ? OB.action : OB.line)
-                        .frame(width: s == flow.step ? 28 : 14, height: 5)
-                }
+        HStack(spacing: 6) {
+            ForEach(OnboardingStep.allCases.dropFirst(), id: \.self) { s in
+                Circle()
+                    .fill(s == flow.step ? AnyShapeStyle(.tint) : AnyShapeStyle(.quaternary))
+                    .frame(width: 7, height: 7)
             }
-            Text("\(flow.step.rawValue) of \(OnboardingFlow.count - 1)  ·  \(flow.step.name)")
-                .font(.system(.callout, weight: .semibold)).foregroundStyle(OB.ink2)
-            Spacer()
         }
         .accessibilityElement(children: .ignore)
         .obLabel("Step \(flow.step.rawValue) of \(OnboardingFlow.count - 1): \(flow.step.name)")
     }
 
     var header: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(spacing: 6) {
+            Image(systemName: copy.symbol)
+                .font(.system(size: 36)).symbolRenderingMode(.hierarchical).foregroundStyle(.tint)
+                .frame(height: 44)
+                .accessibilityHidden(true)
             Text(copy.title)
-                .font(.system(size: titleSize, weight: .bold)).tracking(-0.6)
-                .foregroundStyle(OB.ink)
-                .fixedSize(horizontal: false, vertical: true)
+                .font(.title.bold())
                 .obLabel(copy.title)
                 .accessibilityAddTraits(.isHeader)
-            Text(copy.subtitle)
-                .font(.system(size: subtitleSize))
-                .foregroundStyle(OB.ink2)
-                .fixedSize(horizontal: false, vertical: true)
+            Text(copy.subtitle).foregroundStyle(OB.ink2)
         }
+        .multilineTextAlignment(.center)
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: .infinity)
     }
 
     var footer: some View {
-        HStack(spacing: 14) {
-            if flow.canGoBack {
-                Button { move { $0.back() } } label: {
-                    Label("Back", systemImage: "chevron.left").labelStyle(.titleAndIcon)
+        ZStack {
+            progress
+            HStack(spacing: 10) {
+                if flow.canGoBack {
+                    Button("Back") { move { $0.back() } }
+                        .keyboardShortcut(.cancelAction)
+                        .obControl("Back", hint: "Goes to the previous step. Esc also goes back.")
                 }
-                .buttonStyle(OBTextButton())
-                .keyboardShortcut(.cancelAction)
-                .obControl("Back", hint: "Goes to the previous step. Esc also goes back.")
+                Spacer()
+                if let note = footerNote {
+                    Text(note).font(.callout).foregroundStyle(OB.ink2)
+                }
+                if flow.canSkip {
+                    Button("Skip") { move { $0.skip(facts) } }
+                        .obControl("Skip", hint: skipHint)
+                }
+                Button(primaryTitle) { primary() }
+                    .buttonStyle(.borderedProminent)
+                    .keyboardShortcut(.defaultAction)
+                    .disabled(!primaryEnabled)
+                    .obControl(primaryTitle, hint: primaryHint + ". Return also does this.")
             }
-            Spacer()
-            if let note = footerNote {
-                Text(note).font(.system(.callout, weight: .medium)).foregroundStyle(OB.ink2)
-            }
-            if flow.canSkip {
-                Button("Skip") { move { $0.skip(facts) } }
-                    .buttonStyle(OBTextButton())
-                    .obControl("Skip", hint: skipHint)
-            }
-            Button(primaryTitle) { primary() }
-                .buttonStyle(OBPrimaryButton())
-                .keyboardShortcut(.defaultAction)
-                .disabled(!primaryEnabled)
-                .obControl(primaryTitle, hint: primaryHint + ". Return also does this.")
         }
+        .controlSize(.large)
     }
 
     var skipHint: String {
@@ -308,17 +282,17 @@ struct OnboardingView: View {
 
     // MARK: - Copy
 
-    struct Copy { let title, subtitle: String }
+    struct Copy { let symbol, title, subtitle: String }
 
     var copy: Copy {
         switch flow.step {
-        case .welcome: return Copy(title: "Mac Bot", subtitle: "")
-        case .model: return Copy(title: "Pick your model", subtitle: "It plans every step. Each option says who gets your data.")
-        case .share: return Copy(title: "What is sent, and to whom", subtitle: "Nothing leaves your Mac until you agree.")
-        case .permissions: return Copy(title: "Let Mac see, hear and act", subtitle: "Each one opens the right page in System Settings.")
-        case .voice: return Copy(title: "Talk to it", subtitle: "Answers appear written on screen. Speaking them is up to you.")
-        case .modes: return Copy(title: "How it works with you", subtitle: "Background is the default. You can stop it any time.")
-        case .firstTry: return Copy(title: "Try it safely", subtitle: "A practice app, right here. Nothing on your Mac is touched.")
+        case .welcome: return Copy(symbol: "cursorarrow", title: "Mac Bot", subtitle: "")
+        case .model: return Copy(symbol: "cpu", title: "Pick your model", subtitle: "It plans every step. Each option says who gets your data.")
+        case .share: return Copy(symbol: "hand.raised.fill", title: "What is sent, and to whom", subtitle: "Nothing leaves your Mac until you agree.")
+        case .permissions: return Copy(symbol: "lock.shield.fill", title: "Let Mac see, hear and act", subtitle: "Each one opens the right page in System Settings.")
+        case .voice: return Copy(symbol: "waveform", title: "Talk to it", subtitle: "Answers appear written on screen. Speaking them is up to you.")
+        case .modes: return Copy(symbol: "cursorarrow.motionlines", title: "How it works with you", subtitle: "Background is the default. You can stop it any time.")
+        case .firstTry: return Copy(symbol: "play.circle.fill", title: "Try it safely", subtitle: "A practice app, right here. Nothing on your Mac is touched.")
         }
     }
 
@@ -384,30 +358,33 @@ struct OnboardingView: View {
     static let demoLine = "Demo runs on this Mac and never acts. It shows a plan and where it would act. Pick a real model to get work done."
 
     @ViewBuilder var modelStep: some View {
-        let cols = [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
-        LazyVGrid(columns: cols, alignment: .leading, spacing: 12) {
-            OBChoiceCard(icon: "bubble.left.and.text.bubble.right.fill", title: "ChatGPT plan",
+        OBGroup {
+            OBChoiceRow(icon: "bubble.left.and.text.bubble.right.fill", title: "ChatGPT plan",
                          line: state.chatgptSignIn.usable || kind == .chatgpt
                             ? "Your ChatGPT subscription, through the Codex CLI. No API key."
                             : state.chatgptSignIn.summary,
                          footnote: dataLine(ChatGPTPlan.providerName), selected: kind == .chatgpt,
                          enabled: kind == .chatgpt || state.chatgptSignIn.usable) { pick(ChatGPTPlan.providerName) }
                 .disabled(kind != .chatgpt && !state.chatgptSignIn.usable)
-            OBChoiceCard(icon: "sparkles", title: "Claude plan",
+            Divider()
+            OBChoiceRow(icon: "sparkles", title: "Claude plan",
                          line: state.claudeSignIn.usable || kind == .claude
                             ? "Your Claude subscription, through the Claude Code CLI. No API key."
                             : state.claudeSignIn.summary,
                          footnote: dataLine(ClaudePlan.providerName), selected: kind == .claude,
                          enabled: kind == .claude || state.claudeSignIn.usable) { pick(ClaudePlan.providerName) }
                 .disabled(kind != .claude && !state.claudeSignIn.usable)
-            OBChoiceCard(icon: "key.fill", title: "OpenAI key", line: "Your own API key, kept in the Keychain.",
+            Divider()
+            OBChoiceRow(icon: "key.fill", title: "OpenAI key", line: "Your own API key, kept in the Keychain.",
                          footnote: dataLine("OpenAI"), selected: kind == .openai) { pick("OpenAI") }
-            OBChoiceCard(icon: "square.grid.2x2.fill", title: "Other providers", line: "OpenRouter, Anthropic or Gemini, with your key.",
+            Divider()
+            OBChoiceRow(icon: "square.grid.2x2.fill", title: "Other providers", line: "OpenRouter, Anthropic or Gemini, with your key.",
                          footnote: dataLine(otherName), selected: kind == .other) { pick(otherName) }
-            OBChoiceCard(icon: "desktopcomputer", title: "Fully local", line: "Ollama on this Mac. No key, no cloud.",
+            Divider()
+            OBChoiceRow(icon: "desktopcomputer", title: "Fully local", line: "Ollama on this Mac. No key, no cloud.",
                          footnote: dataLine("Local"), selected: kind == .local) { pick("Local") }
         }
-        modelDetail.padding(.top, 14)
+        modelDetail
             // Look for a signed-in Codex CLI only when this page shows (runs `codex login status`).
             .onAppear {
                 if !isStatic {
@@ -421,21 +398,21 @@ struct OnboardingView: View {
         VStack(alignment: .leading, spacing: 10) {
             if let benchmark = ModelBenchmarks.best(), benchmark.vendor == chosen.vendor, benchmark.model == state.model {
                 Text("Best benchmark result on this Mac · \(benchmark.resultLine)")
-                    .font(.callout).foregroundStyle(OB.action)
+                    .font(.callout).foregroundStyle(OB.ok)
             }
             switch kind {
             case .chatgpt:
                 HStack(spacing: 10) {
                     OBStatusTag(on: state.chatgptSignIn.usable, onText: "Signed in", offText: "Not signed in")
                     Text(state.chatgptSignIn.summary).font(.callout).foregroundStyle(OB.ink2)
-                    Button("Check again") { state.checkChatGPTPlan() }.buttonStyle(OBTextButton(accent: true))
+                    Button("Check again") { state.checkChatGPTPlan() }.buttonStyle(.link)
                         .obControl("Check again", hint: "Asks the Codex CLI again whether it is signed in")
                 }
             case .claude:
                 HStack(spacing: 10) {
                     OBStatusTag(on: state.claudeSignIn.usable, onText: "Signed in", offText: "Not signed in")
                     Text(state.claudeSignIn.summary).font(.callout).foregroundStyle(OB.ink2)
-                    Button("Check again") { state.checkClaudePlan() }.buttonStyle(OBTextButton(accent: true))
+                    Button("Check again") { state.checkClaudePlan() }.buttonStyle(.link)
                         .obControl("Check again", hint: "Asks the Claude Code CLI again whether it is signed in")
                 }
             case .openai, .other:
@@ -459,7 +436,7 @@ struct OnboardingView: View {
                 Spacer(minLength: 0)
                 if kind != .demo {
                     Button("Just looking? Use the Demo model") { pick("Demo") }
-                        .buttonStyle(OBTextButton(accent: true))
+                        .buttonStyle(.link)
                         .obControl("Just looking? Use the Demo model", hint: "A scripted model with no key and no network, for a first look")
                 }
             }
@@ -474,28 +451,22 @@ struct OnboardingView: View {
                     Button("Replace") {
                         keyCheck.cancel()
                         keyDraft.beginReplacement()
-                    }.buttonStyle(OBTextButton(accent: true))
+                    }.buttonStyle(.link)
                         .obControl("Replace key", hint: "Paste a new \(chosen.name) key")
                 } else {
-                    Group {
-                        if isStatic {
-                            OBFieldLook(text: "Paste your \(chosen.name) key", placeholder: true)
-                        } else {
-                            SecureField("Paste your \(chosen.name) key", text: $keyDraft.value)
-                                .textFieldStyle(.roundedBorder).font(.body)
-                                .disabled(keyCheck.checking)
-                                .onChange(of: keyDraft.value) { _, _ in keyCheck.cancel() }
-                                .onSubmit(saveKey)
-                        }
-                    }
-                    .obControl("\(chosen.name) API key", hint: "Checked with the provider before it is saved to the login Keychain")
+                    SecureField("Paste your \(chosen.name) key", text: $keyDraft.value)
+                        .textFieldStyle(.roundedBorder)
+                        .disabled(keyCheck.checking)
+                        .onChange(of: keyDraft.value) { _, _ in keyCheck.cancel() }
+                        .onSubmit(saveKey)
+                        .obControl("\(chosen.name) API key", hint: "Checked with the provider before it is saved to the login Keychain")
                     Button(keyCheck.checking ? "Checking…" : "Check & Save key", action: saveKey)
-                        .buttonStyle(OBSecondaryButton()).disabled(!keyDraft.canSave || keyCheck.checking)
+                        .disabled(!keyDraft.canSave || keyCheck.checking)
                         .obControl("Check and save key", hint: "Checks the provider key, then saves it to the login Keychain")
                 }
             }
             if let message = keyCheck.message {
-                Text(message).font(.callout).foregroundStyle(keyCheck.verified ? OB.action : OB.ink2)
+                Text(message).font(.callout).foregroundStyle(keyCheck.verified ? OB.ok : OB.ink2)
                     .textSelection(.enabled)
             }
             if keyDraft.saveFailed {
@@ -511,17 +482,11 @@ struct OnboardingView: View {
 
     var modelRow: some View {
         HStack(spacing: 10) {
-            Text("Model").font(.system(.callout, weight: .semibold)).foregroundStyle(OB.ink2)
-            Group {
-                if isStatic {
-                    OBFieldLook(text: state.model, mono: true).frame(width: 220)
-                } else {
-                    TextField("Model", text: $state.model).font(.system(.body, design: .monospaced))
-                        .textFieldStyle(.roundedBorder).frame(width: 220)
-                        .onSubmit { state.applyBrainSettings() }  // as in Settings: a running brain picks it up
-                }
-            }
-            .obControl("Model name", hint: "The model id for \(chosen.name). The default is fine.")
+            Text("Model").accessibilityHidden(true)
+            TextField("Model", text: $state.model)
+                .textFieldStyle(.roundedBorder).frame(width: 220)
+                .onSubmit { state.applyBrainSettings() }  // as in Settings: a running brain picks it up
+                .obControl("Model name", hint: "The model id for \(chosen.name). The default is fine.")
         }
     }
 
@@ -542,54 +507,40 @@ struct OnboardingView: View {
     // MARK: - 3. What is sent
 
     @ViewBuilder var shareStep: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            // The disclosure itself, word for word (Disclosure.firstRun).
+        // The disclosure itself, word for word (Disclosure.firstRun).
+        OBGroup {
             Text(state.disclosureText)
-                .font(.system(.title3, weight: .medium)).foregroundStyle(OB.ink)
+                .font(.title3)
                 .fixedSize(horizontal: false, vertical: true)
                 .textSelection(.enabled)
                 .obLabel(state.disclosureText)
-                .padding(16)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: 14).fill(OB.card))
-                .overlay(alignment: .leading) {
-                    RoundedRectangle(cornerRadius: 2).fill(OB.action).frame(width: 4).padding(.vertical, 14)
-                        .accessibilityHidden(true)
-                }
             if let new = state.disclosureNewLine {
-                Label(new, systemImage: "exclamationmark.circle.fill")
-                    .font(.system(.body, weight: .semibold)).foregroundStyle(OB.ink)
-            }
-            HStack(spacing: 12) {
-                Text("Share").font(.system(.callout, weight: .semibold)).foregroundStyle(OB.ink2)
-                OBSegments(label: "Share", options: [(CaptureMode.screen, "Whole screen"), (CaptureMode.app, "Private mode: one app")],
-                           selection: $state.captureMode)
-            }
-            if state.captureMode == .app {
-                privateAppRow
-                Text(state.sendingText + ".").font(.callout).foregroundStyle(OB.ink2)
-            } else {
-                Text(Disclosure.privateModeHint + " Turn it on here or later in Settings > Privacy.")
-                    .font(.callout).foregroundStyle(OB.ink2).fixedSize(horizontal: false, vertical: true)
+                Label(new, systemImage: "exclamationmark.circle.fill").font(.headline)
             }
         }
+        OBGroup {
+            OBSegments(label: "Share", options: [(CaptureMode.screen, "Whole screen"), (CaptureMode.app, "Private mode: one app")],
+                       selection: $state.captureMode)
+            if state.captureMode == .app {
+                Divider()
+                privateAppRow
+            }
+        }
+        Text(state.captureMode == .app ? state.sendingText + "."
+             : Disclosure.privateModeHint + " Turn it on here or later in Settings > Privacy.")
+            .font(.callout).foregroundStyle(OB.ink2).fixedSize(horizontal: false, vertical: true)
     }
 
     var privateAppRow: some View {
-        HStack(spacing: 10) {
-            Text("App to share").font(.system(.callout, weight: .semibold)).foregroundStyle(OB.ink2)
-            Group {
-                if isStatic {
-                    OBFieldLook(text: state.privateApp.isEmpty ? "Pick an app" : state.privateApp, placeholder: state.privateApp.isEmpty,
-                                menu: true).frame(width: 220)
-                } else {
-                    Picker("App to share", selection: $state.privateApp) {
-                        Text("Pick an app").tag("")
-                        ForEach(apps, id: \.self) { Text($0).tag($0) }
-                    }
-                    .labelsHidden().frame(width: 220)
-                }
+        HStack {
+            Text("App to share").accessibilityHidden(true)
+            Spacer(minLength: 12)
+            Picker("App to share", selection: $state.privateApp) {
+                Text("Pick an app").tag("")
+                ForEach(apps, id: \.self) { Text($0).tag($0) }
+                if !state.privateApp.isEmpty && !apps.contains(state.privateApp) { Text(state.privateApp).tag(state.privateApp) }
             }
+            .labelsHidden().frame(width: 220)
             .obControl("App to share in Private mode", hint: "Only this app's windows are sent. The rest is blacked out.")
         }
     }
@@ -602,17 +553,19 @@ struct OnboardingView: View {
     var grantedCount: Int { [axGranted, screenGranted, micGranted].filter { $0 }.count }
 
     @ViewBuilder var permissionsStep: some View {
-        VStack(spacing: 10) {
+        OBGroup {
             permissionRow(icon: "hand.tap.fill", name: "Accessibility",
                           why: "Press buttons and type for you. Stops the moment you touch the mouse.",
                           granted: axGranted, button: "Open Settings") {
                 PermissionsModel.open("Privacy_Accessibility")
             }
+            Divider()
             permissionRow(icon: "rectangle.dashed.badge.record", name: "Screen Recording",
                           why: "See your screen, so it knows where to click.",
                           granted: screenGranted, button: "Open Settings") {
                 PermissionsModel.open("Privacy_ScreenCapture")
             }
+            Divider()
             permissionRow(icon: "mic.fill", name: "Microphone",
                           why: "Hear you while you hold the talk keys.",
                           note: micNote,
@@ -622,10 +575,10 @@ struct OnboardingView: View {
             .disabled(mic.requesting)
         }
         Text("Not now? Continue, and turn them on later in Settings > Privacy.")
-            .font(.callout).foregroundStyle(OB.ink2).padding(.top, 12)
+            .font(.callout).foregroundStyle(OB.ink2)
         if !screenGranted {
             Text("If you just turned on Screen Recording in System Settings, quit (⌘Q) and reopen Mac Bot for macOS to apply it.")
-                .font(.callout).foregroundStyle(OB.ink2).padding(.top, 4)
+                .font(.callout).foregroundStyle(OB.ink2)
         }
     }
 
@@ -639,15 +592,13 @@ struct OnboardingView: View {
 
     func permissionRow(icon: String, name: String, why: String, note: String? = nil, granted: Bool, button: String,
                        action: @escaping () -> Void) -> some View {
-        HStack(spacing: 14) {
-            Image(systemName: icon).font(.system(size: 17, weight: .semibold)).foregroundStyle(OB.ink)
-                .frame(width: 40, height: 40)
-                .background(RoundedRectangle(cornerRadius: 10).fill(OB.surface))
+        HStack(spacing: 12) {
+            Image(systemName: icon).font(.title2).foregroundStyle(.tint).frame(width: 32)
                 .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(name).font(.system(.title3, weight: .semibold)).foregroundStyle(OB.ink)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(name).font(.headline)
                 Text(why).font(.callout).foregroundStyle(OB.ink2).fixedSize(horizontal: false, vertical: true)
-                if let note { Text(note).font(.system(.callout, weight: .semibold)).foregroundStyle(OB.ink) }
+                if let note { Text(note).font(.callout.weight(.semibold)) }
             }
             .accessibilityElement(children: .combine)
             Spacer(minLength: 8)
@@ -655,66 +606,50 @@ struct OnboardingView: View {
                 .accessibilityElement(children: .ignore)
                 .obLabel("\(name): \(granted ? "allowed" : "not allowed yet")")
             if !granted {
-                Button(button, action: action).buttonStyle(OBSecondaryButton())
+                Button(button, action: action)
                     .obControl(button == "Allow" ? "Allow \(name)" : "Open System Settings for \(name)",
                                hint: button == "Allow" ? "macOS asks you once" : "Opens Privacy & Security > \(name). Turn on Mac there.")
             }
         }
-        .padding(14)
-        .background(RoundedRectangle(cornerRadius: 14).fill(OB.card))
-        .overlay(RoundedRectangle(cornerRadius: 14).stroke(granted ? OB.ok : OB.line, lineWidth: granted ? 1.5 : 1))
+        .padding(.vertical, 4)
     }
 
     // MARK: - 5. Voice
 
     @ViewBuilder var voiceStep: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            HStack(spacing: 10) {
-                Text("Hold").font(.system(.title3, weight: .semibold)).foregroundStyle(OB.ink)
-                if state.companion.talk == .defaultTalk {
-                    OBKeycap(text: "⌃ control")
-                    Text("+").font(.title3).foregroundStyle(OB.ink2)
-                    OBKeycap(text: "space")
-                } else {
-                    OBKeycap(text: state.companion.talk.display)
-                }
-                Text("to talk, in any app.").font(.system(.title3, weight: .semibold)).foregroundStyle(OB.ink)
+        OBGroup {
+            HStack(spacing: 6) {
+                Text("Hold")
+                Keycap(text: state.companion.talk.display)
+                Text("to talk, in any app.")
             }
+            .font(.title3)
             .accessibilityElement(children: .ignore)
             .obLabel("Hold \(state.companion.talk.words) to talk, in any app. Change it in Settings > Shortcuts.")
-
-            VStack(alignment: .leading, spacing: 8) {
+        }
+        OBGroup {
+            OBSegments(label: "Speech to text", options: [(true, "On this Mac"), (false, "Cloud")],
+                       selection: Binding(get: { state.voiceLocal }, set: { state.setVoiceLocal($0) }))
+            Text(state.voiceLocal
+                 ? "Whisper on this Mac turns speech into text. Set it up once (README: Voice that stays on your Mac). Live stays off."
+                 : "Your voice is sent with your request, to the companies on the previous screen.")
+                .font(.callout).foregroundStyle(OB.ink2).fixedSize(horizontal: false, vertical: true)
+        }
+        OBGroup {
+            OBSwitch(title: "Also speak replies", detail: "Off by default. Answers are always written on screen; this reads them out loud too.",
+                     isOn: $state.voiceOn, hint: "Turns spoken replies on or off. Answers stay written on screen either way.")
+            if state.voiceOn {
+                Divider()
+                OBSegments(label: "Reply voice", options: [(SpeechSettings.Engine.system, "On this Mac"), (.openai, "OpenAI")],
+                           selection: Binding(get: { state.voiceEngine }, set: { e in
+                               state.voiceEngine = e
+                               state.voiceName = ""
+                           }))
                 HStack(spacing: 12) {
-                    Text("Speech to text").font(.system(.body, weight: .semibold)).foregroundStyle(OB.ink).frame(width: 130, alignment: .leading)
-                    OBSegments(label: "Speech to text", options: [(true, "On this Mac"), (false, "Cloud")],
-                               selection: Binding(get: { state.voiceLocal }, set: { state.setVoiceLocal($0) }))
-                }
-                Text(state.voiceLocal
-                     ? "Whisper on this Mac turns speech into text. Set it up once (README: Voice that stays on your Mac). Live stays off."
-                     : "Your voice is sent with your request, to the companies on the previous screen.")
-                    .font(.callout).foregroundStyle(OB.ink2).fixedSize(horizontal: false, vertical: true)
-            }
-
-            VStack(alignment: .leading, spacing: 10) {
-                OBSwitch(title: "Also speak replies", detail: "Off by default. Answers are always written on screen; this reads them out loud too.",
-                         isOn: $state.voiceOn, hint: "Turns spoken replies on or off. Answers stay written on screen either way.")
-                if state.voiceOn {
-                    HStack(spacing: 12) {
-                        Text("Voice").font(.system(.body, weight: .semibold)).foregroundStyle(OB.ink).frame(width: 130, alignment: .leading)
-                        OBSegments(label: "Reply voice", options: [(SpeechSettings.Engine.system, "On this Mac"), (.openai, "OpenAI")],
-                                   selection: Binding(get: { state.voiceEngine }, set: { e in
-                                       state.voiceEngine = e
-                                       state.voiceName = ""
-                                   }))
-                    }
-                    HStack(spacing: 12) {
-                        Button { state.playTestReply() } label: {
-                            Label("Play a test reply", systemImage: "speaker.wave.2.fill").labelStyle(.titleAndIcon)
-                        }
-                        .buttonStyle(OBSecondaryButton())
+                    Text(voiceNote).font(.callout).foregroundStyle(OB.ink2).fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 8)
+                    Button("Play a test reply") { state.playTestReply() }
                         .obControl("Play a test reply", hint: "Speaks one sample line in the chosen voice. No microphone needed.")
-                        Text(voiceNote).font(.callout).foregroundStyle(OB.ink2).fixedSize(horizontal: false, vertical: true)
-                    }
                 }
             }
         }
@@ -729,43 +664,41 @@ struct OnboardingView: View {
     // MARK: - 6. Modes
 
     @ViewBuilder var modesStep: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .top, spacing: 12) {
-                OBChoiceCard(icon: "sparkles", title: "Background",
-                             line: "Acts in your apps while you keep working. Your pointer stays put.",
-                             footnote: "Default", selected: state.mode == .background) { state.mode = .background }
-                OBChoiceCard(icon: "hand.point.up.left.fill", title: "Guide",
-                             line: "Explains, points and draws. You do the clicking.",
-                             footnote: "Never acts", selected: state.mode == .guide) { state.mode = .guide }
+        OBGroup {
+            OBChoiceRow(icon: "macwindow.on.rectangle", title: "Background",
+                        line: "Acts in your apps while you keep working. Your pointer stays put.",
+                        footnote: "Default", selected: state.mode == .background) { state.mode = .background }
+            Divider()
+            OBChoiceRow(icon: "hand.point.up.left", title: "Guide",
+                        line: "Explains, points and draws. You do the clicking.",
+                        footnote: "Never acts", selected: state.mode == .guide) { state.mode = .guide }
+        }
+        OBGroup {
+            OBSwitch(title: "Private mode", detail: "Shares one app you pick. Everything else is blacked out.",
+                     isOn: Binding(get: { state.captureMode == .app }, set: { state.captureMode = $0 ? .app : .screen }),
+                     hint: "Sends only one app's windows instead of the whole screen")
+            if state.captureMode == .app {
+                Divider()
+                privateAppRow
             }
-            .fixedSize(horizontal: false, vertical: true)
-            VStack(alignment: .leading, spacing: 10) {
-                OBSwitch(title: "Private mode", detail: "Shares one app you pick. Everything else is blacked out.",
-                         isOn: Binding(get: { state.captureMode == .app }, set: { state.captureMode = $0 ? .app : .screen }),
-                         hint: "Sends only one app's windows instead of the whole screen")
-                if state.captureMode == .app { privateAppRow }
-            }
-            .padding(14)
-            .background(RoundedRectangle(cornerRadius: 14).fill(OB.card))
-            VStack(alignment: .leading, spacing: 10) {
-                safetyRow(lead: HStack(spacing: 6) { OBKeycap(text: "esc"); OBKeycap(text: "esc") },
-                          text: "Press Esc twice to stop everything, any time.",
-                          spoken: "Press Escape twice to stop everything, any time.")
-                safetyRow(lead: Image(systemName: "hand.raised.fill").font(.system(size: 20, weight: .semibold)).foregroundStyle(OB.ink),
-                          text: state.confirmEveryAction
-                            ? "It asks before every computer action. You approve each step."
-                            : state.confirmRisky
-                            ? "It asks first only before sends, deletes, purchases, payments and passwords."
-                            : "Asking first is off. Turn it on in Settings > Safety.")
-            }
+        }
+        OBGroup {
+            safetyRow(symbol: "escape", text: "Press Esc twice to stop everything, any time.",
+                      spoken: "Press Escape twice to stop everything, any time.")
+            Divider()
+            safetyRow(symbol: "hand.raised.fill",
+                      text: state.confirmEveryAction
+                        ? "It asks before every computer action. You approve each step."
+                        : state.confirmRisky
+                        ? "It asks first only before sends, deletes, purchases, payments and passwords."
+                        : "Asking first is off. Turn it on in Settings > Safety.")
         }
     }
 
-    func safetyRow<Lead: View>(lead: Lead, text: String, spoken: String? = nil) -> some View {
-        HStack(spacing: 14) {
-            lead.frame(width: 108).accessibilityHidden(true)
-            Text(text).font(.system(.body, weight: .semibold)).foregroundStyle(OB.ink)
-                .fixedSize(horizontal: false, vertical: true)
+    func safetyRow(symbol: String, text: String, spoken: String? = nil) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: symbol).font(.title3).foregroundStyle(.tint).frame(width: 32)
+            Text(text).fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
         }
         .accessibilityElement(children: .ignore)
@@ -775,44 +708,39 @@ struct OnboardingView: View {
     // MARK: - 7. First try
 
     @ViewBuilder var firstTryStep: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(spacing: 12) {
-                Button { runGuide() } label: {
-                    Label(guide == .idle ? "Show me" : "Run again", systemImage: "play.fill").labelStyle(.titleAndIcon)
-                }
-                .buttonStyle(OBSecondaryButton())
+        PracticeStage(phase: guide).accessibilityHidden(true)
+        HStack(spacing: 12) {
+            Button(guide == .idle ? "Show me" : "Run again", systemImage: "play.fill") { runGuide() }
                 .disabled(guide.running)
                 .obControl(guide == .idle ? "Show me" : "Run again",
                            hint: "Mac searches a practice directory in the picture above. Nothing on your Mac is touched.")
-                Text(guide.caption).font(.system(.body, weight: .medium)).foregroundStyle(OB.ink2)
-                    .obLabel("Practice: \(guide.caption)")
-            }
-            HStack(spacing: 10) {
-                Button(hasKey ? "Or try a dry run on your own screen" : "Or try \u{201C}\(AppState.instantDemoText)\u{201D} on your screen") {
-                    hasKey ? state.runDemo() : state.runInstantDemo()
-                }
-                .buttonStyle(OBTextButton(accent: true))
-                .disabled(!flow.maySend(facts) || state.demo == .running)
-                .obControl(hasKey ? "Try a dry run on your own screen" : "Try \(AppState.instantDemoText) on your screen",
-                           hint: "Dry run: Mac looks and plans on your real screen, and clicks nothing. Uses the model you picked.")
-                if let line = demoLine { Text(line).font(.callout).foregroundStyle(OB.ink2).lineLimit(2) }
-            }
-            VStack(spacing: 12) {
-                OBSwitch(title: "Open Mac at login", detail: launchNote,
-                         isOn: Binding(get: { launchAtLogin }, set: { on in
-                             state.loginItem.set(on)
-                             launchAtLogin = state.loginItem.isOn
-                             launchNote = state.loginItem.note
-                         }), hint: "Starts Mac when you log in")
-                OBSwitch(title: "Remember my recent tasks", detail: "Kept on this Mac. A short summary goes with each request.",
-                         isOn: $state.companion.memoryEnabled, hint: "Memory of your recent tasks and stated preferences")
-            }
-            .padding(14)
-            .background(RoundedRectangle(cornerRadius: 14).fill(OB.card))
-            openLine
-            Label("You can change all of this in Settings.", systemImage: "gearshape.fill")
-                .font(.system(.body, weight: .medium)).foregroundStyle(OB.ink2)
+            Text(guide.caption).foregroundStyle(OB.ink2)
+                .obLabel("Practice: \(guide.caption)")
+            Spacer(minLength: 0)
         }
+        HStack(spacing: 10) {
+            Button(hasKey ? "Or try a dry run on your own screen" : "Or try \u{201C}\(AppState.instantDemoText)\u{201D} on your screen") {
+                hasKey ? state.runDemo() : state.runInstantDemo()
+            }
+            .buttonStyle(.link)
+            .disabled(!flow.maySend(facts) || state.demo == .running)
+            .obControl(hasKey ? "Try a dry run on your own screen" : "Try \(AppState.instantDemoText) on your screen",
+                       hint: "Dry run: Mac looks and plans on your real screen, and clicks nothing. Uses the model you picked.")
+            if let line = demoLine { Text(line).font(.callout).foregroundStyle(OB.ink2).lineLimit(2) }
+        }
+        OBGroup {
+            OBSwitch(title: "Open Mac at login", detail: launchNote,
+                     isOn: Binding(get: { launchAtLogin }, set: { on in
+                         state.loginItem.set(on)
+                         launchAtLogin = state.loginItem.isOn
+                         launchNote = state.loginItem.note
+                     }), hint: "Starts Mac when you log in")
+            Divider()
+            OBSwitch(title: "Remember my recent tasks", detail: "Kept on this Mac. A short summary goes with each request.",
+                     isOn: $state.companion.memoryEnabled, hint: "Memory of your recent tasks and stated preferences")
+        }
+        openLine
+        Text("You can change all of this in Settings.").font(.callout).foregroundStyle(OB.ink2)
     }
 
     /// How to open the command box later, also when the menu-bar icon hides behind the notch.
@@ -822,9 +750,8 @@ struct OnboardingView: View {
         let fallback = "Open Mac any time from its menu-bar icon, or open the app again from Finder."
         return VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 10) {
-                if let open { OBKeycap(text: open.display) }
+                if let open { Keycap(text: open.display) }
                 Text(open == nil ? fallback : "opens Mac from any app, even when its menu-bar icon is hidden.")
-                    .font(.system(.body, weight: .semibold)).foregroundStyle(OB.ink)
                     .fixedSize(horizontal: false, vertical: true)
             }
             if let note = state.openShortcutNote {
@@ -872,22 +799,6 @@ struct OnboardingView: View {
         }
     }
 
-    // MARK: - Hero art
-
-    @ViewBuilder var hero: some View {
-        ZStack {
-            OB.sky(scheme)
-            switch flow.step {
-            case .welcome: EmptyView()
-            case .model: ModelArt(selected: state.provider)
-            case .share: ShareArt(recipients: state.shownRecipients, privateApp: state.captureMode == .app ? (state.sharedApp ?? "One app") : nil)
-            case .permissions: PermissionsArt(granted: [axGranted, screenGranted, micGranted])
-            case .voice: VoiceArt()
-            case .modes: ModesArt()
-            case .firstTry: PracticeStage(phase: guide)
-            }
-        }
-    }
 }
 
 // MARK: - The practice run
@@ -918,29 +829,10 @@ enum GuidePhase: Int, CaseIterable {
 private struct OnboardingStaticKey: EnvironmentKey { static let defaultValue = false }
 
 extension EnvironmentValues {
-    /// True while rendering onboarding to PNG: AppKit-backed controls are
-    /// drawn as lookalikes, which ImageRenderer can draw.
+    /// True while rendering onboarding to PNG or in a test: nothing asks the
+    /// ChatGPT or Claude command line tools whether they are signed in.
     var onboardingStatic: Bool {
         get { self[OnboardingStaticKey.self] }
         set { self[OnboardingStaticKey.self] = newValue }
-    }
-}
-
-/// A text field or menu drawn in SwiftUI (PNG renderer only).
-struct OBFieldLook: View {
-    let text: String
-    var placeholder = false
-    var mono = false
-    var menu = false
-    var body: some View {
-        HStack {
-            Text(text).font(mono ? .system(.body, design: .monospaced) : .body)
-                .foregroundStyle(placeholder ? OB.ink2 : OB.ink).lineLimit(1)
-            Spacer(minLength: 4)
-            if menu { Image(systemName: "chevron.up.chevron.down").font(.system(size: 10, weight: .semibold)).foregroundStyle(OB.ink2) }
-        }
-        .padding(.horizontal, 8).frame(height: 26)
-        .background(RoundedRectangle(cornerRadius: 6).fill(OB.surface))
-        .overlay(RoundedRectangle(cornerRadius: 6).stroke(OB.line, lineWidth: 1))
     }
 }

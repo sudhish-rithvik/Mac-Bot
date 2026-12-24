@@ -4,7 +4,9 @@ import MacCore
 import SwiftUI
 
 /// `MacApp --shot NAME`: render one window with sample data so the
-/// design can be checked against the mock. No brain, no microphone, no prompts.
+/// design can be checked. `--out PNG` saves the window as it draws itself,
+/// which reads nothing else on screen and needs no Screen Recording permission.
+/// No brain, no microphone, no prompts.
 enum Shots {
     static var keep: [AnyObject] = []
     static let suite = "ai.creativalabs.mac.app.shots"
@@ -40,8 +42,7 @@ enum Shots {
             }
             let host = NSHostingView(rootView: PopoverView(state: state)
                 .background(P.surface)
-                .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.popover))
-                .overlay(RoundedRectangle(cornerRadius: Theme.Radius.popover).stroke(P.hairline, lineWidth: 0.5)))
+                .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.card)))
             let size = host.fittingSize
             w = NSWindow(contentRect: NSRect(origin: .zero, size: size), styleMask: [.borderless], backing: .buffered, defer: false)
             w.isOpaque = false
@@ -60,6 +61,7 @@ enum Shots {
         w.level = .floating
         w.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         w.center()
+        if argv.contains("--out") { w.setFrameOrigin(NSPoint(x: -20000, y: -20000)) }  // out of the user's way
         w.orderFrontRegardless()
         keep.append(w)
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
@@ -71,9 +73,22 @@ enum Shots {
                 try? String(w.windowNumber).write(toFile: argv[i + 1], atomically: true, encoding: .utf8)
             }
             print("window \(w.windowNumber) \(s)")
+            if let i = argv.firstIndex(of: "--out"), i + 1 < argv.count {
+                exit(png(w, to: URL(fileURLWithPath: argv[i + 1])) ? 0 : 1)
+            }
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 4) { exit(0) }
         app.run()
+    }
+
+    /// The window's own drawing, title bar included, without reading the screen.
+    static func png(_ w: NSWindow, to url: URL) -> Bool {
+        guard let content = w.contentView else { return false }
+        let v = w.styleMask.contains(.titled) ? (content.superview ?? content) : content
+        v.layoutSubtreeIfNeeded()
+        guard let rep = v.bitmapImageRepForCachingDisplay(in: v.bounds) else { return false }
+        v.cacheDisplay(in: v.bounds, to: rep)
+        return (try? rep.representation(using: .png, properties: [:])?.write(to: url)) != nil
     }
 
     /// Sample tasks shaped like the design mock. Never saved to disk.
@@ -113,16 +128,4 @@ enum Shots {
         s.tasks = [current, t1, t2, t3, t4]
         return s
     }
-}
-
-struct VisualEffect: NSViewRepresentable {
-    let material: NSVisualEffectView.Material
-    func makeNSView(context: Context) -> NSVisualEffectView {
-        let v = NSVisualEffectView()
-        v.material = material
-        v.blendingMode = .behindWindow
-        v.state = .active
-        return v
-    }
-    func updateNSView(_ v: NSVisualEffectView, context: Context) {}
 }

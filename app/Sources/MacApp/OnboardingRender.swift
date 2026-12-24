@@ -3,9 +3,9 @@ import MacClient
 import MacCore
 import SwiftUI
 
-/// `MacApp --render-onboarding DIR`: every onboarding screen to PNG with
-/// SwiftUI's ImageRenderer, light and dark, at 2x. Needs no visible screen,
-/// no window server capture, no brain, no microphone. A throwaway Keychain
+/// `MacApp --render-onboarding DIR`: every onboarding screen to PNG in
+/// light and dark. Each is drawn by its own window, kept off screen, so system
+/// controls look as they do in the app; no screen capture, no brain, no microphone. A throwaway Keychain
 /// service is used so no real key is read, and settings live in a throwaway suite.
 @MainActor
 enum OnboardingRender {
@@ -87,19 +87,16 @@ enum OnboardingRender {
             for scheme in [ColorScheme.light, .dark] {
                 reset(state)
                 shot.setup(state)
-                let appearance = NSAppearance(named: scheme == .dark ? .darkAqua : .aqua)
-                app.appearance = appearance
+                app.appearance = NSAppearance(named: scheme == .dark ? .darkAqua : .aqua)
                 let view = OnboardingView(state: state, flow: .walked(to: shot.step), guide: shot.guide,
                                           previewGrants: shot.grants)
                     .environment(\.onboardingStatic, true)
-                    .environment(\.colorScheme, scheme)
-                let r = ImageRenderer(content: view)
-                r.scale = 2
-                var image: CGImage?
-                (appearance ?? NSAppearance.currentDrawing()).performAsCurrentDrawingAppearance { image = r.cgImage }
+                let w = SelfTest.window(view)
+                RunLoop.main.run(until: Date().addingTimeInterval(0.2))  // let SwiftUI lay out the controls
                 let file = out.appendingPathComponent("\(shot.name)-\(scheme == .dark ? "dark" : "light").png")
-                guard let image, let png = NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]),
-                      (try? png.write(to: file)) != nil else {
+                let saved = Shots.png(w, to: file)
+                w.orderOut(nil)
+                guard saved else {
                     print("failed \(file.path)")
                     ok = false
                     continue

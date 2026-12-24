@@ -62,15 +62,15 @@ struct OverlayRootView: View {
                     for d in pose.trail {
                         let p = local(d.point)
                         ctx.fill(Path(ellipseIn: CGRect(x: p.x - d.size / 2, y: p.y - d.size / 2, width: d.size, height: d.size)),
-                                 with: .color(Theme.Palette.canopy.opacity(d.alpha)))
+                                 with: .color(Theme.Palette.accent.opacity(d.alpha)))
                     }
                 }
                 .allowsHitTesting(false)
             }
             if let r = model.ripple {
                 let k = max(0, (pose.time - r.time) / 0.6)
-                Circle().stroke(Theme.Palette.canopy, lineWidth: 2)
-                    .frame(width: 26, height: 26)
+                Circle().stroke(Theme.Palette.accent, lineWidth: 2)
+                    .frame(width: 32, height: 32)
                     .scaleEffect(0.4 + 1.2 * k)
                     .opacity(max(0, 0.7 * (1 - k)))
                     .position(local(r.point))
@@ -79,21 +79,21 @@ struct OverlayRootView: View {
             if model.visible && onThisScreen {
                 BuddyView(state: model.state, micLevel: model.micLevel, time: pose.time, breath: pose.breath,
                           burst: model.burstStart.map { pose.time - $0 })
-                    .scaleEffect(pose.scale, anchor: UnitPoint(x: 16 / 28, y: 16 / 28))
-                    .rotationEffect(.degrees(pose.tilt), anchor: UnitPoint(x: 16 / 28, y: 16 / 28))
-                    .position(x: tip.x - 3 + 14 + pose.shake, y: tip.y - 3 + 14)
+                    .scaleEffect(pose.scale, anchor: BuddyView.hotspot)
+                    .rotationEffect(.degrees(pose.tilt), anchor: BuddyView.hotspot)
+                    .position(BuddyView.center(pointingAt: CGPoint(x: tip.x + pose.shake, y: tip.y)))
                     .allowsHitTesting(false)
                 if let b = model.bubble {
-                    let flip = center.x + 24 + 240 > size.width
+                    let gap = Theme.Buddy.bubbleGap
+                    let flip = center.x + gap + 248 > size.width
                     let w: CGFloat = 264, h: CGFloat = 140
-                    // Tail tip sits 16 pt from the body centre (bubble edge 24 pt).
-                    let x = flip ? center.x - 16 - w / 2 : center.x + 16 + w / 2
+                    let x = flip ? center.x - gap - w / 2 : center.x + gap + w / 2
                     SpeechBubble(bubble: b, time: pose.time, tailOnLeft: !flip)
                         .frame(width: w, height: h, alignment: flip ? .trailing : .leading)
                         .position(x: x, y: center.y)
                         .allowsHitTesting(false)
                 }
-                // Pill: centred on the body centre, its centre 22 pt + half height below it.
+                // Pill: centred under the arrow.
                 PillContent(model: model, time: pose.time)
                     .background(GeometryReader { g in
                         Color.clear.preference(key: PillFrameKey.self, value: g.frame(in: .named("overlay")))
@@ -281,7 +281,7 @@ public final class OverlayController {
         let topInset = screen.safeAreaInsets.top > 0 ? screen.safeAreaInsets.top : 32
         return CGPoint(
             x: b.midX - Theme.Buddy.tipToCenter.width,
-            y: b.minY + topInset + 6 - Theme.Buddy.tipToCenter.height
+            y: b.minY + topInset + 6
         )
     }
 

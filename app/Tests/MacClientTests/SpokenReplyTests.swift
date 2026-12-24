@@ -20,8 +20,9 @@ import Testing
             var finished = false
             synth.write(u) { buffer in
                 guard !finished else { return }
-                guard let pcm = buffer as? AVAudioPCMBuffer, pcm.frameLength > 0 else {
-                    finished = true  // an empty buffer marks the end
+                // An empty buffer marks the end; macOS 27 sends one of a single frame instead.
+                guard let pcm = buffer as? AVAudioPCMBuffer, pcm.frameLength > 1 else {
+                    finished = true
                     done.resume()
                     return
                 }
@@ -44,7 +45,7 @@ import Testing
         return (frames, rate, peak)
     }
 
-    @Test func onDeviceVoiceRendersTheReply() async throws {
+    @Test(.timeLimit(.minutes(1))) func onDeviceVoiceRendersTheReply() async throws {
         let speech = SystemSpeech()
         #expect(speech.utterance("   ") == nil)  // a blank line is never spoken
         let u = try #require(speech.utterance("  \(Self.reply)\n"))

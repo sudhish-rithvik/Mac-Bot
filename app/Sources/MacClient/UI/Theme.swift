@@ -1,77 +1,50 @@
 import AppKit
 import SwiftUI
 
-/// Mac design tokens. Every colour, font,
-/// radius, spring and timing used by the overlay and the app comes from here.
+/// Mac design tokens, built on the system's own colours and text styles, so the
+/// app follows the user's accent colour, light or dark mode and Increase Contrast.
 public enum Theme {
-    /// Light/dark colour from two hex values (alpha optional).
-    static func dynamic(_ light: UInt32, _ dark: UInt32, la: CGFloat = 1, da: CGFloat = 1) -> Color {
+    /// Light/dark colour from two hex values.
+    static func dynamic(_ light: UInt32, _ dark: UInt32) -> Color {
         Color(nsColor: NSColor(name: nil) { app in
             let isDark = app.bestMatch(from: [.darkAqua, .vibrantDark, .accessibilityHighContrastDarkAqua]) != nil
-            return isDark ? NSColor(hex: dark, alpha: da) : NSColor(hex: light, alpha: la)
+            return NSColor(hex: isDark ? dark : light)
         })
     }
 
     public enum Palette {
+        /// The colour chosen in System Settings > Appearance: controls and the cursor.
+        public static let accent = Color(nsColor: .controlAccentColor)
+        /// Default ink for on-screen drawings. The model is told its drawings are
+        /// orange (brain/prompt.py), so this one does not follow the accent.
         public static let canopy = dynamic(0xFF6233, 0xFF7246)
-        public static let canopyHi = dynamic(0xFF8F61, 0xFF9C73)
-        public static let canopyDeep = dynamic(0xE34A1C, 0xF0582B)
-        public static let canopySoft = dynamic(0xFF6233, 0xFF7246, la: 0.12, da: 0.16)
-        public static let sky = dynamic(0x5E9BFF, 0x7EAFFF)
-        public static let hold = dynamic(0xF2A600, 0xFFBB2E)
-        public static let holdDeep = dynamic(0xD48A00, 0xE8A010)
-        public static let cutaway = dynamic(0xE3365A, 0xFF5577)
-        public static let landed = dynamic(0x1FA971, 0x38C98B)
-        public static let ink = dynamic(0x15171C, 0xF3F4F7)
-        public static let ink2 = dynamic(0x5A606C, 0xA4A9B5)
-        public static let ink3 = dynamic(0x8C919C, 0x6D7380)
-        public static let hairline = dynamic(0x15171C, 0xFFFFFF, la: 0.10, da: 0.09)
-        public static let hairlineStrong = dynamic(0x15171C, 0xFFFFFF, la: 0.16, da: 0.16)
-        public static let surface = dynamic(0xFFFFFF, 0x1D1F26)
-        public static let surfaceSunken = dynamic(0xF2F3F5, 0x15171C)
-        public static let materialTint = dynamic(0xFFFFFF, 0x1E2028, la: 0.72, da: 0.78)
-        public static let stratos = Color(nsColor: NSColor(hex: 0x0E1222))
-    }
-
-    public enum Gradient {
-        public static func colors(for s: BuddyState) -> [Color] {
-            switch s {
-            case .waiting, .paused: return [Palette.hold.opacity(0.85), Palette.hold, Palette.holdDeep]
-            case .error: return [Palette.cutaway.opacity(0.85), Palette.cutaway, Palette.cutaway]
-            default: return [Palette.canopyHi, Palette.canopy, Palette.canopyDeep]
-            }
-        }
-        public static func body(for s: BuddyState) -> LinearGradient {
-            LinearGradient(colors: colors(for: s), startPoint: .topLeading, endPoint: .bottomTrailing)
-        }
-        /// Altitude: high (cool) to horizon (warm), for onboarding art.
-        public static let altitude = LinearGradient(
-            colors: [Color(nsColor: NSColor(hex: 0x8DB3EC)), Color(nsColor: NSColor(hex: 0xC9D3EA)), Color(nsColor: NSColor(hex: 0xF6C9A8)), Color(nsColor: NSColor(hex: 0xF4A27C))],
-            startPoint: .top, endPoint: .bottom)
+        public static let sky = Color(nsColor: .systemBlue)
+        public static let hold = Color(nsColor: .systemOrange)
+        public static let cutaway = Color(nsColor: .systemRed)
+        public static let landed = Color(nsColor: .systemGreen)
+        public static let ink = Color(nsColor: .labelColor)
+        public static let ink2 = Color(nsColor: .secondaryLabelColor)
+        /// Glyphs and dots only: too faint for text.
+        public static let ink3 = Color(nsColor: .tertiaryLabelColor)
+        public static let hairline = Color(nsColor: .separatorColor)
+        public static let surface = Color(nsColor: .windowBackgroundColor)
+        public static let surfaceSunken = Color(nsColor: .quaternarySystemFill)
     }
 
     public enum Typography {
-        public static let display = Font.system(size: 26, weight: .semibold)
-        public static let title = Font.system(size: 15, weight: .semibold)
-        public static let headline = Font.system(size: 13, weight: .semibold)
-        public static let body = Font.system(size: 13)
+        public static let title = Font.title2.weight(.semibold)
+        public static let headline = Font.headline
+        public static let body = Font.body
         public static let bubble = Font.system(size: 13.5, weight: .medium)
-        public static let label = Font.system(size: 12, weight: .semibold)
-        public static let callout = Font.system(size: 12)
-        public static let caption = Font.system(size: 11, weight: .medium)
-        public static let mono = Font.system(size: 11, design: .monospaced)
-        public static let monoStrong = Font.system(size: 11, weight: .semibold, design: .monospaced)
+        public static let label = Font.callout.weight(.medium)
+        public static let callout = Font.callout
+        public static let caption = Font.subheadline
+        public static let mono = Font.system(.subheadline, design: .monospaced)
+        public static let monoStrong = Font.system(.subheadline, design: .monospaced, weight: .semibold)
     }
 
     public enum Radius {
-        public static let bubble: CGFloat = 14, popover: CGFloat = 20, window: CGFloat = 16, card: CGFloat = 14
-        public static let field: CGFloat = 12, button: CGFloat = 10, segment: CGFloat = 8, keycap: CGFloat = 8
-    }
-
-    public enum Space {
-        public static let s4: CGFloat = 4, s6: CGFloat = 6, s8: CGFloat = 8, s12: CGFloat = 12
-        public static let s16: CGFloat = 16, s20: CGFloat = 20, s24: CGFloat = 24, s32: CGFloat = 32
-        public static let popoverPadding: CGFloat = 14
+        public static let bubble: CGFloat = 14, card: CGFloat = 12
     }
 
     public enum Motion {
@@ -89,11 +62,15 @@ public enum Theme {
         public static let micro = 0.12, fast = 0.18, base = 0.24, slow = 0.40
     }
 
+    /// The on-screen cursor: a large arrow in a square box.
     public enum Buddy {
-        public static let size: CGFloat = 28
-        public static let tip = CGPoint(x: 3, y: 3)
-        public static let tipToCenter = CGSize(width: 13, height: 13)
-        public static let restOffset = CGSize(width: 24, height: 20)
+        public static let size: CGFloat = 48
+        /// The hotspot inside the box: the arrow's point.
+        public static let tip = CGPoint(x: 5, y: 4)
+        /// From the hotspot to the middle of the arrow.
+        public static let tipToCenter = CGSize(width: 12, height: 19)
+        /// Beside the user's own pointer, clear of it.
+        public static let restOffset = CGSize(width: 26, height: 22)
         public static let breathPeriod: Double = 3.6
         public static func flightDuration(_ d: CGFloat) -> Double { min(max(Double(d) / 900, 0.55), 1.2) / speed.factor }
 
@@ -106,8 +83,10 @@ public enum Theme {
         public static func arcLift(_ d: CGFloat) -> CGFloat { min(d * 0.22, 110) }
         public static let trailSamples = 12
         public static let trailStep: Double = 0.022
-        public static let maxTilt: Double = 40
-        public static let pillGap: CGFloat = 22
+        public static let maxTilt: Double = 18
+        /// From the arrow's middle to the label pill, and to a speech bubble's tail.
+        public static let pillGap: CGFloat = 30
+        public static let bubbleGap: CGFloat = 28
     }
 
     public enum Accessibility {
@@ -116,7 +95,7 @@ public enum Theme {
     }
 }
 
-/// What the Drop shows. One mapping from protocol labels, in one place.
+/// What the cursor shows. One mapping from protocol labels, in one place.
 public enum BuddyState: String, CaseIterable, Sendable {
     case idle, listening, thinking, working, waiting, paused, error, done
 
@@ -149,7 +128,7 @@ public enum BuddyState: String, CaseIterable, Sendable {
         case .waiting, .paused: return Theme.Palette.hold
         case .error: return Theme.Palette.cutaway
         case .done: return Theme.Palette.landed
-        default: return Theme.Palette.canopy
+        default: return Theme.Palette.accent
         }
     }
 }
@@ -173,7 +152,7 @@ public struct FloatingSurface<S: Shape>: ViewModifier {
                 if solid {
                     shape.fill(Theme.Palette.surface)
                 } else {
-                    shape.fill(material).overlay(shape.fill(Theme.Palette.materialTint))
+                    shape.fill(material).overlay(shape.fill(Theme.Palette.surface.opacity(0.55)))
                 }
             }
             .overlay(shape.stroke(Theme.Accessibility.increaseContrast ? Theme.Palette.ink.opacity(0.35) : Theme.Palette.hairline,
@@ -186,33 +165,5 @@ public struct FloatingSurface<S: Shape>: ViewModifier {
 extension View {
     public func floatingSurface<S: Shape>(_ shape: S, material: Material = .ultraThinMaterial) -> some View {
         modifier(FloatingSurface(shape: shape, material: material))
-    }
-}
-
-/// Glass belongs to navigation and controls; content keeps a quiet, readable surface.
-public struct MacGlass: ViewModifier {
-    public var radius: CGFloat
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-    @Environment(\.colorSchemeContrast) private var contrast
-
-    public init(radius: CGFloat = 16) { self.radius = radius }
-
-    @ViewBuilder public func body(content: Content) -> some View {
-        if reduceTransparency || contrast == .increased {
-            content.background(Theme.Palette.surface, in: RoundedRectangle(cornerRadius: radius))
-                .overlay(RoundedRectangle(cornerRadius: radius).stroke(Theme.Palette.hairlineStrong))
-        } else {
-            #if compiler(>=6.2)
-            if #available(macOS 26.0, *) {
-                content.glassEffect(.regular, in: RoundedRectangle(cornerRadius: radius))
-            } else {
-                content.background(.regularMaterial, in: RoundedRectangle(cornerRadius: radius))
-                    .overlay(RoundedRectangle(cornerRadius: radius).stroke(.white.opacity(0.18), lineWidth: 0.5))
-            }
-            #else
-            content.background(.regularMaterial, in: RoundedRectangle(cornerRadius: radius))
-                .overlay(RoundedRectangle(cornerRadius: radius).stroke(.white.opacity(0.18), lineWidth: 0.5))
-            #endif
-        }
     }
 }
